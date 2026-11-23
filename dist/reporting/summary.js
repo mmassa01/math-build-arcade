@@ -89,11 +89,11 @@
     // Official checks: one per pathway per day, taken from the first 90 seconds of play.
     const official=(Array.isArray(rec.checks)?rec.checks:[]).filter(c=>c&&typeof c==='object'&&c.official&&c.valid&&info.pathways.includes(c.pathway)&&validDay(c.day)&&c.day<=today).sort((a,b)=>a.day.localeCompare(b.day));
     const view=c=>({day:c.day,pathway:c.pathway,passed:c.passed===true,correct:int(c.correct,0,1e6),attempts:int(c.attempts,0,1e6),accuracy:Number.isFinite(c.accuracy)?c.accuracy:0,balanced:c.balanced!==false,byOperation:c.byOperation&&typeof c.byOperation==='object'?c.byOperation:{},missed:(Array.isArray(c.missed)?c.missed:[]).filter(id=>info.index.has(id)).map(id=>({id,text:info.facts[info.index.get(id)].text}))});
-    const byPathway={};let checksPassed=0;
+    const byPathway={};let checksPassed=0,checksCounted=0;
     for(const p of info.pathways){
       const mine=official.filter(c=>c.pathway===p),days=[...new Set(mine.filter(c=>c.passed===true).map(c=>c.day))];
       const spanMet=days.length>=info.rules.checkDays&&dayDiff(days[0],days[days.length-1])>=info.rules.retentionDays;
-      checksPassed+=days.length;
+      checksPassed+=days.length;checksCounted+=Math.min(days.length,info.rules.checkDays);
       byPathway[p]={name:info.names[p],passes:days.length,needed:info.rules.checkDays,spanDays:days.length?dayDiff(days[0],days[days.length-1]):0,spanMet,complete:spanMet,first:days[0]||null,lastPass:days[days.length-1]||null,nextEligible:days.length>=info.rules.checkDays&&!spanMet?addDays(days[0],info.rules.retentionDays):null,taken:mine.length,last:mine.length?view(mine[mine.length-1]):null};
     }
     const history=official.map(view).reverse();
@@ -123,7 +123,7 @@
       grade:info.grade,today,operationList:[...info.operations],pathwayList:[...info.pathways],
       facts:{total:info.total,confirmed,percent:percent(confirmed,info.total),steps,stepsTotal:info.total*3,started,notStarted:notStarted.length},
       operations,
-      checks:{byPathway,history,taken:official.length,passedDays:checksPassed,neededDays:info.pathways.length*info.rules.checkDays},
+      checks:{byPathway,history,taken:official.length,passedDays:checksPassed,countedDays:checksCounted,neededDays:info.pathways.length*info.rules.checkDays},
       trophies:{earned,count:earned.length,possible:info.pathways.length,won,wonDay:won?earned.map(e=>e.day).sort().pop():null},
       stuck,notStarted,activity,series,
       pace:pace({confirmed,total:info.total,won,firstDay,today,series,options:o})

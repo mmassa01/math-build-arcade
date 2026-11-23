@@ -70,7 +70,7 @@
       {key:'pace',label:'Pace',sort:R.attentionRank,cell:s=>U.paceChip(s.pace.status)},
       {key:'all',label:'Confirmed',sort:s=>s.facts.percent,first:-1,cell:s=>'<span data-tip="'+E(s.facts.confirmed+' of '+s.facts.total+' facts confirmed')+'">'+U.bar(s.facts.percent)+'</span>'},
       ...info.operations.map(op=>({key:op,label:info.names[op],cls:'hideSm',sort:s=>s.operations[op].percent,first:-1,cell:s=>'<span data-tip="'+E('<b>'+info.names[op]+'</b>'+s.operations[op].confirmed+' of '+s.operations[op].total+' confirmed')+'">'+U.bar(s.operations[op].percent,{thin:true})+'</span>'})),
-      {key:'checks',label:'Check days passed',cls:'hideSm',num:true,sort:s=>s.checks.passedDays,first:-1,cell:s=>s.checks.passedDays+' <span class="muted">of '+s.checks.neededDays+'</span>'},
+      {key:'checks',label:'Check days passed',cls:'hideSm',num:true,sort:s=>s.checks.countedDays*1e4+s.checks.passedDays,first:-1,cell:s=>'<span data-tip="'+E('<b>Check days toward trophies</b>'+s.checks.countedDays+' of '+s.checks.neededDays+' needed · '+U.plural(s.checks.passedDays,'passed check day')+' in all')+'">'+s.checks.countedDays+' <span class="muted">of '+s.checks.neededDays+'</span></span>'},
       {key:'trophies',label:'Trophies',num:true,sort:s=>s.trophies.count,first:-1,cell:s=>s.trophies.count+' <span class="muted">of '+s.trophies.possible+'</span>'},
       {key:'last',label:'Last played',sort:s=>s.activity.daysSinceLast==null?9999:s.activity.daysSinceLast,cell:s=>s.activity.lastDay?'<span data-tip="'+E(U.day(s.activity.lastDay,'long'))+'">'+E(U.ago(s.activity.daysSinceLast))+'</span>':'<span class="muted">Never</span>'},
       {key:'minutes',label:'Min this week',num:true,sort:s=>s.activity.minutesThisWeek,first:-1,cell:s=>U.num(s.activity.minutesThisWeek)}

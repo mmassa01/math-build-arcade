@@ -59,9 +59,12 @@ test('checks count distinct passing days per pathway and need a seven-day span',
   assert.equal(c.add.passes,2);assert.equal(c.add.taken,4);assert.equal(c.add.complete,false);assert.equal(c.add.last.passed,false);assert.deepEqual(c.add.last.missed,[{id:'add:8:9',text:'8 + 9'}]);
   assert.equal(c.mul.passes,3);assert.equal(c.mul.spanMet,true);assert.equal(c.mul.spanDays,7);
   assert.equal(c.sub.passes,0,'unofficial, invalid and future checks are ignored');assert.equal(c.div.last,null);
-  assert.equal(s.checks.passedDays,5);assert.equal(s.checks.neededDays,15);assert.equal(s.checks.history[0].day,'2027-01-18');assert.equal(s.checks.history.length,7);
+  assert.equal(s.checks.passedDays,5);assert.equal(s.checks.countedDays,5);assert.equal(s.checks.neededDays,15);assert.equal(s.checks.history[0].day,'2027-01-18');assert.equal(s.checks.history.length,7);
   rec.checks=[check('add','2027-01-11',true),check('add','2027-01-12',true),check('add','2027-01-13',true)];
   const short=sum(rec,3).checks.byPathway.add;assert.equal(short.passes,3);assert.equal(short.spanMet,false);assert.equal(short.nextEligible,'2027-01-18');
+  // Passing more check days than a pathway needs: the total keeps them, the counted figure stops at the need.
+  rec.checks=['2027-01-11','2027-01-12','2027-01-13','2027-01-18','2027-01-19','2027-01-20'].map(d=>check('add',d,true)).concat([check('mul','2027-01-11',true)]);
+  const extra=sum(rec,3).checks;assert.equal(extra.byPathway.add.passes,6);assert.equal(extra.passedDays,7);assert.equal(extra.countedDays,4,'3 for addition plus 1 for multiplication');assert.equal(extra.neededDays,15);
 });
 
 test('trophies: three possible in grades 1–2, five from grade 3; all of them means Finished',()=>{

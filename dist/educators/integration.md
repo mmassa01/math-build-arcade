@@ -35,7 +35,7 @@ const summary = ArcadeReporting.summarize(record, rosterRow, { today: '2027-02-0
 //          onPaceRatio (0.9), behindRatio (0.6), graceDays (3), projectionDays (14)
 ```
 
-`summary` contains: `student`, `grade`, `operationList`, `pathwayList`, `facts {total, confirmed, percent, steps, stepsTotal, started, notStarted}`, `operations[op] {total, confirmed, percent, steps, started, notStarted, stuck}`, `checks {byPathway[p] {passes, needed, spanMet, complete, taken, last, nextEligible}, history[], passedDays, neededDays}`, `trophies {earned[], count, possible, won, wonDay}`, `stuck[] {id, text, answer, misses, attempts, reason}`, `notStarted[]`, `activity {firstDay, lastDay, daysSinceLast, playedLast7, minutesThisWeek, minutesLastWeek, cardsThisWeek, accuracyThisWeek, ...}`, `series[] {day, confirmed, minutes, cards, correct, steps}` and `pace`.
+`summary` contains: `student`, `grade`, `operationList`, `pathwayList`, `facts {total, confirmed, percent, steps, stepsTotal, started, notStarted}`, `operations[op] {total, confirmed, percent, steps, started, notStarted, stuck}`, `checks {byPathway[p] {passes, needed, spanMet, complete, taken, last, nextEligible}, history[], passedDays, countedDays, neededDays}` (`passedDays` counts every passing check day; `countedDays` counts at most the needed days per pathway, so it never exceeds `neededDays`), `trophies {earned[], count, possible, won, wonDay}`, `stuck[] {id, text, answer, misses, attempts, reason}`, `notStarted[]`, `activity {firstDay, lastDay, daysSinceLast, playedLast7, minutesThisWeek, minutesLastWeek, cardsThisWeek, accuracyThisWeek, ...}`, `series[] {day, confirmed, minutes, cards, correct, steps}` and `pace`.
 
 Group helpers, all taking an array of summaries:
 

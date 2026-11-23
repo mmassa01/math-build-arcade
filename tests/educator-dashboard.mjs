@@ -55,6 +55,14 @@ const R=context.ArcadeReporting,sample=context.ArcadeReportingSample.load();
 const one=R.summarize(sample.students[0].record,sample.students[0].roster,{today:sample.today});
 assert.equal(one.facts.total,61);assert.equal(sample.students.length>=250,true);assert.equal(sample.fictional,true);
 assert.deepEqual(touched,[],'the report scripts never open the browser’s own storage');
+// Check days: the class table shows the days that count toward trophies, never more than are needed.
+const all=sample.students.map(st=>R.summarize(st.record,st.roster,{today:sample.today}).checks);
+for(const c of all){assert(c.countedDays<=c.neededDays,'counted check days never exceed the need');assert.equal(c.countedDays,Object.values(c.byPathway).reduce((n,p)=>n+Math.min(p.passes,p.needed),0));assert(c.passedDays>=c.countedDays);}
+assert(all.some(c=>c.passedDays>c.neededDays),'the fictional sample includes students with more passing days than needed');
+const checkColumn=read('educators/teacher.js').split('\n').find(line=>line.includes("{key:'checks'"));
+assert(checkColumn.includes(`s.checks.countedDays+' <span class="muted">of '+s.checks.neededDays`),'the check-day cell reads counted of needed');
+assert(!checkColumn.includes(`cell:s=>s.checks.passedDays+' <span class="muted">of`),'the uncapped total is no longer shown as "of needed"');
+
 assert.equal(context.ArcadePractice.stats().storageAvailable,true);assert.equal(Object.isFrozen(context.ArcadeStorage),true);
 
 // The outdated preview is gone and nothing still points at it.
