@@ -72,7 +72,7 @@
 <section class="adventures">
 <div class="sectionhead">
 <h2>Choose your adventure</h2>
-<span class="allAdventures">10 adventures. Pick your favorite.</span>
+<span class="allAdventures">11 adventures. Pick your favorite.</span>
 </div>
 <div class="gallery">
 <div id="tiles" class="tiles" tabindex="0" aria-label="All ten adventures, scroll for more">
@@ -326,11 +326,25 @@
 </script>
 <script src="economy.js?v=dragons-33">
 </script>
-<script src="arcade.js?v=review-59">
+<script src="arcade.js?v=rift-1">
 </script>
 <script src="pathway-ui.js?v=landing-53">
 </script>
 <script src="explainer.js?v=explainer-18">
+</script>
+<script>
+// Share a flight while retaining the hub as the previous history entry.
+if (location.search === '?play=rift' || location.search === '?demo=rift') {
+  const action = location.search === '?demo=rift' ? 'demo' : 'play';
+  const flightUrl = location.pathname + location.search;
+  if (history.state?.arcadeRoom === 'rift') {
+    openWorld('rift', action, true);
+  } else {
+    history.replaceState(null, '', location.pathname);
+    openWorld('rift', action);
+    history.replaceState(history.state, '', flightUrl);
+  }
+}
 </script>
 <script type="module" src="store/orbit.mjs?v=dragons-33">
 </script>

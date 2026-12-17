@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#100f2b" />
+    <title>Rift Riders | Adventure Math</title>
+    <link rel="stylesheet" href="../number-entry.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <section id="space">
+        <canvas
+          id="view"
+          aria-label="A twin-engine starfighter skims the ocean toward a spinning ring of light."
+        ></canvas>
+        <div id="shade"></div>
+        <div id="controls">
+          <button id="sound" aria-label="Turn sound on">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-width="2"
+            >
+              <path d="M3 9h4l5-4v14l-5-4H3z" />
+              <path id="waves" d="M16 9q3 3 0 6 M19 6q6 6 0 12" />
+              <path id="cross" d="M16 10l5 5m0-5l-5 5" />
+            </svg></button
+          ><button id="pause" aria-label="Pause flight" hidden>
+            <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="4">
+              <path d="M8 5v14M16 5v14" />
+            </svg>
+          </button>
+        </div>
+        <section id="menu">
+          <div class="mark">
+            <svg viewBox="0 0 48 32">
+              <path
+                fill="currentColor"
+                d="M0 3h18l6 6 6-6h18L24 31l-6-7L33 9l-9 5-7-5H6zm6 10h10l4 4-5 5z"
+              />
+            </svg>
+            ADVENTURE MATH
+          </div>
+          <h1>RIFT<br /><span>RIDERS</span></h1>
+          <p>
+            Answer a card to blast through a gate.<br />Get four in a row to
+            pull a barrel roll!
+          </p>
+          <div id="options">
+            <label id="skillLabel"
+              >Practice<select id="skill" aria-label="Practice"></select
+            ></label>
+          </div>
+          <div class="actions">
+            <button class="launch" id="go">Launch <b>»</b></button
+            ><button id="watch">
+              <svg viewBox="0 0 20 20">
+                <path d="M4 2v16l13-8z" fill="currentColor" /></svg
+              >Demo
+            </button>
+          </div>
+        </section>
+        <section id="hud" hidden>
+          <div id="route">
+            <small id="zone">01 / SOLAR BAY</small>
+            <div id="meter"></div>
+          </div>
+          <div id="clock" role="timer"></div>
+          <div id="award"><i></i><b id="coins">0</b></div>
+        </section>
+        <div id="message" role="status" aria-live="polite"></div>
+        <div id="stats" hidden>
+          <span id="gates"></span><span id="streak"></span>
+        </div>
+        <button id="demoExit" hidden>Exit demo</button>
+      </section>
+      <section id="console" hidden><div id="choices"></div></section>
+    </main>
+    <dialog id="sheet" aria-labelledby="heading">
+      <small id="kicker"></small>
+      <h2 id="heading"></h2>
+      <p id="detail"></p>
+      <div id="results"></div>
+      <button id="resume" class="launch">Resume</button
+      ><button id="retry">Restart</button
+      ><button id="return">Flight deck</button>
+    </dialog>
+    <script src="../number-entry.js"></script>
+    <script src="../round-timer.js"></script>
+    <!-- local services -->
+    <script src="../practice-client.js"></script>
+    <script type="module" src="game.mjs"></script>
+  </body>
+</html>

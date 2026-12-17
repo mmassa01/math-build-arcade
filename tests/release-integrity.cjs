@@ -13,7 +13,7 @@ const arcade=read(arcadeFile);
 const worldBlock=arcade.match(/const worlds=\{([\s\S]*?)\};\s*let selected=/);
 assert(worldBlock,'production world registry is present');
 const routes=[...worldBlock[1].matchAll(/(?:^|,)(\w+):\{[\s\S]*?src:'([^']+)'/g)].map(([,key,src])=>({key,src:clean(src)}));
-assert.deepEqual(routes.map(v=>v.key),['horse','jetski','subway','sprint','castle','seed','hangar','pong','invaders','dragon']);
+assert.deepEqual(routes.map(v=>v.key),['horse','jetski','subway','sprint','castle','seed','hangar','pong','invaders','dragon','rift']);
 for(const {key,src} of routes){
   const target=path.join(root,src);
   assert(target.startsWith(root+path.sep),key+' route remains inside the distribution');
@@ -64,7 +64,8 @@ const inbound=[
   ['hangar','hangar/index.html'],
   ['pong','pong/game.js'],
   ['invaders','invaders/game.js'],
-  ['dragon','dragon/game.js']
+  ['dragon','dragon/game.js'],
+  ['rift','rift/game.mjs']
 ];
 for(const [game,relative] of inbound){
   const source=read(path.join(root,relative));
@@ -73,4 +74,4 @@ for(const [game,relative] of inbound){
   assert(/\.source\s*!==\s*parent/.test(source),game+' rejects commands from non-parent windows');
 }
 
-console.log('PASS release integrity: 10 registered production routes, '+references+' local HTML/CSS assets, and parent message guards for every game');
+console.log('PASS release integrity: 11 registered production routes, '+references+' local HTML/CSS assets, and parent message guards for every game');
