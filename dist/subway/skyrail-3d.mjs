@@ -1,19 +1,22 @@
+import {Motion,smooth,mix} from './motion.mjs?v=harbor-1';
+import {harbor} from './harbor.mjs?v=harbor-1';
+import {effects,bloom,flare} from './effects.mjs?v=harbor-1';
 import * as T from '../store/vendor/three.module.min.js';
-import {box,sphere,cylinder,material,labelTexture,createTrain,createRunner,poseRunner,batchStatic,worldZ,worldX,LANE_WIDTH,ROOF_HEIGHT} from './models.mjs?v=review-59';
+import {box,sphere,cylinder,material,labelTexture,createTrain,createRunner,poseRunner,batchStatic,worldZ,worldX,LANE_WIDTH,ROOF_HEIGHT} from './models.mjs?v=harbor-1';
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mod=(x,n)=>((x%n)+n)%n;
 export class SkyrailScene{
  constructor(canvas){
-  this.canvas=canvas;this.time=0;this.gearId='';this.trainViews=new Map();this.coinViews=new Map();this.bursts=[];this.jumpGlow=0;this.lastHeight=0;
+  this.canvas=canvas;this.motion=new Motion();this.cache=new Map();this.reduced=window.matchMedia('(prefers-reduced-motion: reduce)');this.gearId='';this.trainViews=new Map();this.coinViews=new Map();
   this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-  this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.8));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.94;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
-  this.scene=new T.Scene();this.scene.background=new T.Color('#319ed1');this.scene.fog=new T.FogExp2('#9ccddd',.0038);this.camera=new T.PerspectiveCamera(57,1,.1,650);this.camera.position.set(0,6.4,-13.5);
-  const fill=new T.HemisphereLight('#c2e9ff','#303944',1.45);this.scene.add(fill);
-  this.sun=new T.DirectionalLight('#ffdfad',2.8);this.sun.position.set(-22,36,-13);this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-22,right:22,top:38,bottom:-24,near:.5,far:110});this.sun.shadow.mapSize.set(1536,1536);this.sun.shadow.bias=-.0004;this.sun.shadow.normalBias=.035;this.sun.target.position.set(0,0,20);this.scene.add(this.sun,this.sun.target);
-  const rim=new T.DirectionalLight('#b9efff',1.1);rim.position.set(15,10,25);this.scene.add(rim);
-  this.environment();this.buildWorld();this.loadCityArt();this.runner=createRunner();this.scene.add(this.runner);
-  this.coingeo=new T.CylinderGeometry(.38,.38,.105,24);this.coingeo.rotateX(Math.PI/2);this.ringGeo=new T.TorusGeometry(.26,.025,6,24);this.starGeo=new T.OctahedronGeometry(.135,0);this.coinMat=material('#ffc83c',.7,.22);this.coinFace=material('#ffe491',.35,.3);
-  this.dotgeo=new T.SphereGeometry(.055,6,5);this.dotmat=new T.MeshBasicMaterial({color:'#ffe39b'});this.resize();
+  this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.8));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.94;this.renderer.shadowMap.enabled=false;this.quality=1;this.slow=0;
+  this.scene=new T.Scene();this.scene.background=new T.Color('#319ed1');this.scene.fog=new T.FogExp2('#9ccddd',.0062);this.camera=new T.PerspectiveCamera(57,1,.1,650);this.camera.position.set(0,6.4,-13.5);
+  const fill=new T.HemisphereLight('#c2e9ff','#303944',1.45);this.fill=fill;this.scene.add(fill);
+  this.sun=new T.DirectionalLight('#ffdfad',2.8);this.sun.position.set(-22,36,-13);this.sun.castShadow=false;Object.assign(this.sun.shadow.camera,{left:-22,right:22,top:38,bottom:-24,near:.5,far:110});this.sun.shadow.mapSize.set(1536,1536);this.sun.shadow.bias=-.0004;this.sun.shadow.normalBias=.035;this.sun.target.position.set(0,0,20);this.scene.add(this.sun,this.sun.target);
+  const rim=new T.DirectionalLight('#b9efff',1.1);rim.position.set(15,10,25);this.rim=rim;this.scene.add(rim);
+  this.environment();this.buildWorld();this.glow=bloom();this.port=harbor(this);this.fx=effects(this.scene,this.glow);this.loadCityArt();this.runner=createRunner();this.scene.add(this.runner);
+  this.coingeo=new T.CylinderGeometry(.38,.38,.105,24);this.coingeo.rotateX(Math.PI/2);this.ringGeo=new T.TorusGeometry(.26,.025,6,24);this.starGeo=new T.OctahedronGeometry(.135,0);this.coinMat=new T.MeshStandardMaterial({color:'#ffb305',metalness:.32,roughness:.22,emissive:'#cd5a00',emissiveIntensity:.84});this.coinFace=new T.MeshBasicMaterial({color:0xfff5ae,toneMapped:false});
+  this.resize();
   this.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();document.getElementById('hint').textContent='Graphics paused. Reload to restart your run.';window.dispatchEvent(new Event('skyrail-context-lost'));});
   this.canvas.addEventListener('webglcontextrestored',()=>window.dispatchEvent(new Event('skyrail-context-restored')));
  }
@@ -39,24 +42,25 @@ export class SkyrailScene{
   box(scene,0,-.8,105,13,1.4,280,concrete,.15);box(scene,0,-.08,105,10.8,.17,280,dark);
   for(const side of [-1,1]){box(scene,side*5.8,.04,105,1.1,.28,280,concrete);box(scene,side*5.23,.21,105,.16,.045,280,yellow);box(scene,side*6.38,.62,105,.08,.09,280,steel);box(scene,side*6.38,1.12,105,.08,.08,280,rail);}
   for(let lane=-1;lane<=1;lane++){for(const side of [-1,1]){box(scene,lane*LANE_WIDTH+side*.79,.12,105,.11,.16,280,rail);box(scene,lane*LANE_WIDTH+side*.79,.03,105,.22,.08,280,steel);}}
-  this.sleepers=new T.InstancedMesh(new T.BoxGeometry(2.1,.12,.24),material('#798a88',.08,.9),3*96);const dummy=new T.Object3D();let k=0;for(let z=-30;z<258;z+=3)for(let lane=-1;lane<=1;lane++){dummy.position.set(lane*LANE_WIDTH,-.005,z);dummy.updateMatrix();this.sleepers.setMatrixAt(k++,dummy.matrix)}scene.add(this.sleepers);
-  const ocean=new T.Mesh(new T.PlaneGeometry(1800,1500),material('#13698b',.28,.25));ocean.rotation.x=-Math.PI/2;ocean.position.set(0,-14,200);scene.add(ocean);
+  this.sleepers=new T.InstancedMesh(new T.BoxGeometry(2.1,.12,.24),material('#798a88',.08,.9),3*192);const dummy=new T.Object3D();let k=0;for(let z=-30;z<258;z+=1.5)for(let lane=-1;lane<=1;lane++){dummy.position.set(lane*LANE_WIDTH,-.005,z);dummy.updateMatrix();this.sleepers.setMatrixAt(k++,dummy.matrix)}scene.add(this.sleepers);
   // The viaduct passes above a real city: continuous land, quay walls, roads and sidewalks.
   this.cityGroundTop=-11;const land=new T.Group();land.name='grounded-city';
   for(const side of [-1,1]){
-   box(land,side*91,-12.5,150,162,3,900,material('#655b52')); // Top exactly matches building footings.
-   box(land,side*9.9,-12,150,.4,4,900,material('#a4917a'));
-   box(land,side*14,-10.96,150,7,.08,900,material('#293441'));
-   box(land,side*18.3,-10.86,150,1.4,.28,900,concrete);
-   for(let z=-90;z<490;z+=12){box(land,side*14,-10.9,z,.1,.015,4,yellow);}
+   box(land,side*54,-12.5,150,66,3,900,material('#296389')); // Top exactly matches building footings.
+   box(land,side*21.2,-12,150,.4,4,900,material('#a4917a'));
+   box(land,side*25,-10.96,150,7,.08,900,material('#293441'));
+   box(land,side*28.3,-10.86,150,1.4,.28,900,concrete);
+   for(let z=-90;z<490;z+=12){box(land,side*25,-10.9,z,.1,.015,4,yellow);}
   }
   batchStatic(land);scene.add(land);
   // Low city blocks and taller glass towers frame the railway without blocking the lanes.
   this.city=[];const palette=['#c75c3c','#dfac40','#286b9c'];
-  for(let i=0;i<28;i++){const group=new T.Group(),side=i%2?1:-1,floors=4+(i*7%10),h=floors*3,w=7+(i%3)*2,d=8+i%5*2,style=i%3;group.name='city-building-'+i;group.position.set(side*(23+(i%4)*13),this.cityGroundTop,20+i*12);
+  for(let i=0;i<28;i++){const group=new T.Group(),side=i%2?1:-1,floors=5+(i*7%9),h=floors*3,w=7+(i%3)*2,d=8+i%5*2,style=i%3;group.name='city-building-'+i;group.position.set(side*(32+(i%4)*11),this.cityGroundTop,26+i*12);
    const wall=box(group,0,h/2,0,w,h,d,this.facade(palette[style]));wall.name='textured-facade';
    const details=new T.Group();group.add(details);
-   box(details,0,.35,0,w+.55,.7,d+.55,material('#6b625a'));
+   box(details,0,.35,0,w+2,.7,d+1.7,material('#6b625a'));
+   box(details,0,-.17,0,w+6,.4,d+5,material('#b5beb9'));
+   box(details,0,.36,0,w+2,.09,d+1.9,material('#edd497'));
    box(details,0,h+.15,0,w+.65,.45,d+.65,white,.08);box(details,0,h+.5,0,w+.3,.25,d+.3,teal);
    for(let floor=1;floor<floors;floor++)box(details,0,floor*3,0,w+.16,.12,d+.16,style===2?steel:white);
    for(const sx of [-1,1]){box(details,sx*(w/2-.12),h/2,-d/2-.1,.23,h,.25,white);}
@@ -82,30 +86,99 @@ export class SkyrailScene{
    const support=box(g,0,-7.8,0,2.4,13.5,3.2,material('#78989b'),.25);support.castShadow=false;batchStatic(g);
   }
   // Cable bridge beyond the station gives a strong depth cue at the horizon.
-  for(const side of [-1,1]){box(scene,side*10,19,190,1.2,59,1.6,white,.2);box(scene,side*10,46.5,190,1.5,.6,3,orange,.1);for(let j=0;j<9;j++){const z=100+j*20,a=new T.Vector3(side*10,44,190),b=new T.Vector3(side*6.4,1,z),line=new T.Line(new T.BufferGeometry().setFromPoints([a,b]),new T.LineBasicMaterial({color:'#f6e4c1'}));scene.add(line);}}
-  const sun=new T.Mesh(new T.SphereGeometry(15,24,16),new T.MeshBasicMaterial({color:'#fff0c0',fog:false}));sun.position.set(-130,100,440);scene.add(sun);
-  for(let i=0;i<9;i++){const cloud=new T.Group();for(let j=0;j<4;j++)sphere(cloud,j*9,Math.sin(j*2)*2,0,11,3.5,6,material('#e9f3e9'));cloud.position.set(-200+i*55,68+(i%3)*18,220+(i%4)*60);cloud.traverse(n=>{n.castShadow=false});scene.add(cloud);}
+  for(const side of [-1,1]){box(scene,side*10,19,190,1.2,59,1.6,white,.2);box(scene,side*10,46.5,190,1.5,.6,3,orange,.1);for(let j=0;j<7;j++){const z=100+j*26,a=new T.Vector3(side*10,44,190),b=new T.Vector3(side*6.4,1,z),line=new T.Line(new T.BufferGeometry().setFromPoints([a,b]),new T.LineBasicMaterial({color:'#f6e4c1'}));scene.add(line);}}
  }
- resize(){const r=this.canvas.getBoundingClientRect();this.renderer.setSize(Math.max(1,r.width),Math.max(1,r.height),false);this.camera.aspect=Math.max(.2,r.width/Math.max(1,r.height));this.camera.fov=this.camera.aspect<.85?67:57;this.camera.updateProjectionMatrix();}
- event(type,data){if(type==='coin'||type==='land'){const count=type==='land'?20:12;for(let i=0;i<count;i++){const p=new T.Mesh(this.dotgeo,this.dotmat);p.position.copy(this.runner.position);p.position.y+=1.2;p.userData={life:.7,v:new T.Vector3((Math.random()-.5)*6,Math.random()*5+2,(Math.random()-.5)*5)};this.scene.add(p);this.bursts.push(p)}}if(type==='jump')this.jumpGlow=.5;}
+ resize(){
+  const r=this.canvas.getBoundingClientRect()
+  const w=Math.max(1,r.width),h=Math.max(1,r.height)
+  this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.45,Math.sqrt(1160000/(w*h)))*this.quality)
+  this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix()
+  this.dirty=true
+ }
+ event(type,data){this.motion.event(type,data);this.fx.event(type);this.dirty=true}
  update(engine,dt){
-  if(!engine.paused)this.time+=dt;const travel=engine.world*16,pose=engine.pose(),height=Math.max(0,(pose.roof+pose.lift)*ROOF_HEIGHT),x=worldX(pose.lane);
-  const gearKey=JSON.stringify([engine.gear?.id,engine.gear?.color,engine.gear?.trim]);if(gearKey!==this.gearId){this.gearId=gearKey;this.scene.remove(this.runner);this.runner=createRunner(engine.gear||{});this.scene.add(this.runner);}
-  this.runner.position.set(x,.18+height,0);const bank=clamp(engine.lane-engine.targetLane,-1,1);this.runner.rotation.z=-bank*.13;this.runner.rotation.y=bank*.12;poseRunner(this.runner,this.time,{jump:!!pose.jump,bank,land:pose.landSquash});
-  const desiredY=6.5+height*.55,smooth=1-Math.exp(-dt*4.5);this.camera.position.x+=(x*.24-this.camera.position.x)*smooth;this.camera.position.y+=(desiredY-this.camera.position.y)*smooth;this.camera.position.z=this.camera.aspect<.85?-15.5:-13.5;this.camera.lookAt(x*.17,1.5+height*.45,20);this.sleepers.position.z=-mod(travel,3);
-  for(let i=0;i<this.stations.length;i++)this.stations[i].position.z=-28+mod(i*48-travel,288);
-  for(const v of this.city)v.group.position.z=-55+mod(v.base-travel*.32,400);
-  const live=new Set();for(const tr of engine.trains){live.add(tr.id);let view=this.trainViews.get(tr.id);if(!view){view=createTrain(tr.color,tr.length*88);this.scene.add(view);this.trainViews.set(tr.id,view)}view.position.set(worldX(tr.lane),.18,worldZ(tr.z));view.visible=view.position.z<180&&view.position.z+view.userData.length>-24;}
-  for(const [id,view]of this.trainViews)if(!live.has(id)){this.scene.remove(view);view.traverse(m=>{if(m.geometry?.userData.batched)m.geometry.dispose()});this.trainViews.delete(id)}
-  const ids=new Set();for(const c of engine.coinTrail){ids.add(c.id);let v=this.coinViews.get(c.id);if(!v){v=new T.Group();v.add(new T.Mesh(this.coingeo,this.coinMat));const face=new T.Mesh(this.ringGeo,this.coinFace);face.position.z=-.065;v.add(face);const star=new T.Mesh(this.starGeo,this.coinFace);star.scale.z=.25;star.position.z=-.074;v.add(star);this.scene.add(v);this.coinViews.set(c.id,v)}v.visible=!c.collected&&c.z<1.1;const covered=engine.trains.some(t=>t.lane===c.lane&&t.z>=c.z&&t.z-t.length<=c.z);const targetHeight=(covered?ROOF_HEIGHT:0)+1.2;v.userData.y??=targetHeight;v.userData.y+=(targetHeight-v.userData.y)*(1-Math.exp(-dt*9));v.position.set(worldX(c.lane),v.userData.y+Math.sin(this.time*3+c.z*9)*.12,worldZ(c.z));v.rotation.y=this.time*2.5+c.z*3;}
-  for(const [id,v]of this.coinViews)if(!ids.has(id)){this.scene.remove(v);this.coinViews.delete(id)}
-  if(!engine.paused)for(let i=this.bursts.length-1;i>=0;i--){const p=this.bursts[i];p.userData.life-=dt;p.userData.v.y-=dt*8;p.position.addScaledVector(p.userData.v,dt);p.scale.setScalar(Math.max(0,p.userData.life));if(p.userData.life<=0){this.scene.remove(p);this.bursts.splice(i,1)}}
-  this.renderer.render(this.scene,this.camera);
-  this.canvas.dataset.renderer='webgl-3d';
+  if((engine.paused||document.hidden)&&!this.dirty)return
+  const reduced=this.reduced.matches
+  dt=engine.paused||document.hidden?0:Math.min(.1,dt)
+  // Back off the 3D framebuffer resolution, never the math clock or the DOM card.
+  if(!engine.paused&&dt>.04)this.slow+=dt;else this.slow=Math.max(0,this.slow-dt*1.6)
+  if(this.slow>1.5&&this.quality>.74){this.quality=Math.max(.73,this.quality*.85);this.slow=0;this.resize()}
+  const m=this.motion.sample(engine,dt,reduced)
+  if(!m)return
+  this.dirty=false
+  const travel=m.travel,x=worldX(m.lane),t=m.t
+  const gearKey=JSON.stringify([engine.gear?.id,engine.gear?.color,engine.gear?.trim])
+  if(gearKey!==this.gearId){this.gearId=gearKey;this.scene.remove(this.runner);this.runner=createRunner(engine.gear||{});this.scene.add(this.runner)}
+  this.runner.position.set(x,.18+m.y+m.hop,0)
+  this.runner.rotation.y=m.lean*.29
+  poseRunner(this.runner,t,{motion:m})
+  // The lens stays behind the supporting roof. The runner keeps the collision position.
+  const narrow=clamp((1.46-this.camera.aspect)/.72,0,1)
+  const yaw=m.idle*(reduced?.93:1.49+.29*Math.sin(t*.78))
+  const side=m.side*(.54+.25*narrow)+yaw
+  const follow=m.y*.68+m.lift*.265
+  const y=Math.min(8.02,3.51+.56*narrow+follow-.57*m.idle-.112*m.impact+.06*m.superLift)
+  const dist=7.26+narrow*2.44-1.33*m.idle
+  this.camera.position.set(side,y,-dist)
+  this.camera.fov=54+narrow*7.1+m.fov
+  this.camera.updateProjectionMatrix()
+  this.camera.lookAt(side*.66, y-(dist+15)*(.133-.022*m.idle+.023*narrow),15)
+  this.camera.rotateZ(m.bank)
+  this.sleepers.position.z=-mod(travel,1.5)
+  for(let i=0;i<this.stations.length;i++)this.stations[i].position.z=-30+mod(i*48+48-travel,288)
+  for(const v of this.city){v.group.position.z=-55+mod(v.base-travel*.34,400);v.group.visible=v.group.position.z>-22&&v.group.position.z<265;}
+  this.port(m,this.camera)
+  const live=new Set()
+  for(const tr of engine.trains){
+   live.add(tr.id)
+   let view=this.trainViews.get(tr.id)
+   if(!view){
+    const key=tr.color+':'+tr.length
+    if(!this.cache.has(key))this.cache.set(key,createTrain(tr.color,tr.length*88))
+    view=this.cache.get(key).clone()
+    for(const s of [-1,1])flare(view,this.glow,0xffdf8a,s*.91,1.48,-.47,1.57)
+    this.scene.add(view);this.trainViews.set(tr.id,view)
+   }
+   view.position.set(worldX(tr.lane),.18,worldZ(tr.z));const rear=view.position.z+view.userData.length
+   // A train leaving the runner's lane must not block the chase camera on descent.
+   const between=rear<-.08&&rear>-dist&&Math.abs(view.position.x-x)<1.85&&m.y<2.85
+   view.visible=!between&&view.position.z<155&&rear>-15
+  }
+  for(const [id,view]of this.trainViews)if(!live.has(id)){view.children.forEach(m=>{if(m.isSprite)m.material.dispose()});this.scene.remove(view);this.trainViews.delete(id)}
+  const ids=new Set()
+  for(const c of engine.coinTrail){
+   ids.add(c.id);let v=this.coinViews.get(c.id)
+   if(!v){
+    v=new T.Group();v.add(new T.Mesh(this.coingeo,this.coinMat))
+    const face=new T.Mesh(this.ringGeo,this.coinFace);face.position.z=-.065;v.add(face)
+    const star=new T.Mesh(this.starGeo,this.coinFace);star.scale.z=.25;star.position.z=-.074;v.add(star)
+    const rim=new T.Mesh(this.ringGeo,this.coinFace);rim.position.z=.065;v.add(rim)
+    flare(v,this.glow,0xff9615,0,0,.12,1.85)
+    this.scene.add(v);this.coinViews.set(c.id,v)
+   }
+   v.visible=!c.collected&&c.z<1.1
+   const z=worldZ(c.z)
+   const covered=engine.trains.some(tr=>tr.lane===c.lane&&tr.z>=c.z&&tr.z-tr.length<=c.z)
+   const targetHeight=(covered?ROOF_HEIGHT:0)+1.36
+   const p=engine.route&&c.arrive?clamp(engine.route.t/c.arrive,0,1):0
+   const pull=smooth((p-.46)/.54)
+   v.userData.y??=targetHeight
+   v.userData.y+=(targetHeight-v.userData.y)*(1-Math.exp(-dt*10))
+   const bob=reduced?0:Math.sin(t*3+c.z*9)*.15
+   const altitude=mix(v.userData.y+bob,m.y+1.41+m.hop,pull)+Math.sin(Math.PI*p)*.84
+   v.position.set(mix(worldX(c.lane),x,pull),altitude,z)
+   v.rotation.y=reduced?0:.93*Math.sin(t*4+c.z*5)
+   v.rotation.z=reduced?0:t*1.3
+   v.scale.setScalar((1+Math.min(1.73,Math.max(0,z)*.049))*(1-pull*.28))
+  }
+  for(const [id,v]of this.coinViews)if(!ids.has(id)){v.children.forEach(m=>{if(m.isSprite)m.material.dispose()});this.scene.remove(v);this.coinViews.delete(id)}
+  this.fx.draw(m,this.runner,dt);window.SkyrailSound?.step(m)
+  this.renderer.render(this.scene,this.camera)
+  this.canvas.dataset.renderer='webgl-3d'
  }
 }
 
 if(typeof window!=='undefined'){
- window.Skyrail3D={create(canvas){try{const target=canvas.cloneNode(false),view=new SkyrailScene(target);canvas.replaceWith(target);view.resize();if(typeof ResizeObserver!=="undefined"){view.observer=new ResizeObserver(()=>view.resize());view.observer.observe(target)}document.querySelector('.liveTag').textContent='HARBOR LINE ● LIVE 3D';window.SkyrailDebug={view,snapshot:()=>({renderer:'webgl-3d',drawCalls:view.renderer.info.render.calls,triangles:view.renderer.info.render.triangles,trains:view.trainViews.size,coins:view.coinViews.size})};return view}catch(error){document.querySelector('.liveTag').textContent='COMPATIBILITY VIEW';console.warn('Skyrail 3D unavailable; using the compatible 2D view.',error);return null}}};
- await import('./game.js?v=review-59');
+ window.Skyrail3D={create(canvas){try{const target=canvas.cloneNode(false),view=new SkyrailScene(target);canvas.replaceWith(target);view.resize();if(typeof ResizeObserver!=="undefined"){view.observer=new ResizeObserver(()=>view.resize());view.observer.observe(target)}document.querySelector('.liveTag').textContent='HARBOR LINE ● 3D';window.SkyrailDebug={view,snapshot:()=>({renderer:'webgl-3d',drawCalls:view.renderer.info.render.calls,triangles:view.renderer.info.render.triangles,trains:view.trainViews.size,coins:view.coinViews.size})};return view}catch(error){document.querySelector('.liveTag').textContent='COMPATIBILITY VIEW';console.warn('Skyrail 3D unavailable; using the compatible 2D view.',error);return null}}};
+ await import('./game.js?v=harbor-1');
 }
