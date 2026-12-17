@@ -12,9 +12,10 @@ function launch(search, state = null) {
   });
   return calls;
 }
-for(const key of ['subway','rift']){
+for(const name of ['subway','rift','dirt','sprint']){
+  const key = name === 'dirt' ? 'sprint' : name;
   for(const action of ['play','demo']){
-    const qs='?'+action+'='+key;
+    const qs='?'+action+'='+name;
     assert.deepEqual(launch(qs), ['/arcade/',[key,action,false],'/arcade/'+qs]);
     assert.deepEqual(launch(qs,{arcadeRoom:key,action}), [[key,action,true]]);
   }

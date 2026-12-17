@@ -1,0 +1,495 @@
+main {
+  background: #101a2c;
+  padding: 8px;
+  gap: 7px;
+}
+.brand {
+  font-style: italic;
+  letter-spacing: 0.3px;
+  color: white;
+}
+.brand b {
+  color: #ffbc48;
+}
+header button {
+  background: #233452;
+  border: 1px solid #4b5a7a;
+  min-width: 40px;
+  min-height: 36px;
+}
+.stage {
+  border-radius: 14px;
+  border-color: #627895;
+}
+.clayWorld {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.clayWorld[hidden],
+.driverTag[hidden] {
+  display: none;
+}
+.driverTag {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  font: 900 10px/1 system-ui;
+  color: white;
+  background: #0758d9;
+  border: 1.5px solid #b9ffff;
+  border-radius: 6px;
+  padding: 4px 9px;
+  box-shadow: 0 3px 8px #3419054a;
+  letter-spacing: 0.8px;
+  pointer-events: none;
+}
+.driverTag.gold {
+  background: #ffc829;
+  color: #362318;
+  border-color: #fff5c7;
+}
+.driverTag:after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: calc(50% - 4px);
+  border: 4px solid transparent;
+  border-top-color: #bff;
+  border-bottom: 0;
+}
+.driverTag.gold:after {
+  border-top-color: #fff4bf;
+}
+.hud > div,
+.raceStatus,
+.banner,
+#demoBadge {
+  background: #0a182eea;
+  color: #fff;
+  border: 1px solid #fff3;
+  box-shadow: 0 2px 8px #00162e33;
+}
+.hud small,
+.raceStatus small {
+  color: #c9e5ff;
+}
+.hud,
+.raceStatus {
+  top: 10px;
+}
+.raceStatus > span {
+  color: #ffdb67;
+}
+.banner {
+  bottom: 9px;
+}
+.speed {
+  right: 12px;
+  bottom: 9px;
+  background: #08182cdb;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+}
+.speed strong {
+  font-size: 22px;
+  font-style: italic;
+}
+.speed span {
+  font-size: 9px;
+}
+.console {
+  background: #fff8e9;
+  border-radius: 14px;
+}
+.charge {
+  color: #795024;
+}
+dialog {
+  background: #111e34;
+  color: white;
+  border: 1px solid #7794ab;
+  border-radius: 21px;
+  padding: 24px;
+}
+dialog::backdrop {
+  background: #0a101fb5;
+  backdrop-filter: blur(3px);
+}
+#setup {
+  width: min(530px, 94vw);
+  padding-top: 148px;
+  background:
+    linear-gradient(
+      0deg,
+      #111e34 calc(100% - 154px),
+      #111e3400 calc(100% - 64px)
+    ),
+    url(art/cover-v41.webp) center 49% / 100% auto no-repeat;
+}
+dialog h1 {
+  margin: 5px 0 10px;
+  font-size: clamp(34px, 6vw, 53px);
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: -1px;
+}
+dialog p {
+  color: #e3ebf9;
+  margin: 8px auto 13px;
+  line-height: 1.45;
+}
+dialog .kicker {
+  color: #71e1ff;
+  letter-spacing: 2px;
+  font-weight: 900;
+  font-size: 10px;
+}
+h1 em {
+  color: #ffc72c;
+}
+.options select,
+.options .roundChoice select {
+  background: #243753;
+  color: white;
+  border-color: #546884;
+}
+.options label,
+.options .roundChoice {
+  color: #c2d5ee;
+}
+.primary {
+  background: #ffca38;
+  color: #14243e;
+  border-radius: 11px;
+  box-shadow: 0 3px #cd760d;
+}
+.secondary {
+  border-radius: 11px;
+  background: #243753;
+}
+@media (max-height: 710px) {
+  #setup {
+    padding: 80px 20px 16px;
+    background-position: center 54%;
+    background-image:
+      linear-gradient(
+        0deg,
+        #111e34 calc(100% - 90px),
+        #111e3400 calc(100% - 25px)
+      ),
+      url(art/cover-v41.webp);
+  }
+  dialog h1 {
+    font-size: 35px;
+  }
+  dialog p {
+    margin: 6px auto;
+  }
+  .primary,
+  .secondary {
+    padding: 9px;
+  }
+  .options {
+    gap: 7px;
+  }
+}
+@media (max-width: 600px), (max-height: 530px) {
+  .hud {
+    left: 6px;
+    right: auto;
+    gap: 3px;
+    top: 6px;
+  }
+  .hud > div {
+    min-width: 41px;
+    padding: 4px 6px;
+  }
+  .hud small,
+  .raceStatus small {
+    font-size: 6px;
+    letter-spacing: 0.4px;
+  }
+  .hud strong {
+    font-size: 15px;
+  }
+  .raceStatus {
+    top: 6px;
+    right: 6px;
+    left: auto;
+    transform: none;
+    min-width: 123px;
+    padding: 4px 7px;
+  }
+  .raceStatus > span {
+    font-size: 11px;
+  }
+  .speed {
+    right: 5px;
+    bottom: 6px;
+    padding: 3px 6px;
+  }
+  .speed strong {
+    font-size: 14px;
+  }
+  .speed span {
+    font-size: 6px;
+  }
+  .driverTag {
+    font-size: 8px;
+    padding: 3px 5px;
+  }
+  .banner {
+    font-size: 7px;
+    bottom: 6px;
+    max-width: 53%;
+    padding: 4px 6px;
+  }
+  #demoBadge {
+    bottom: 6px;
+    left: 5px;
+    max-width: 50px;
+    font-size: 6px;
+    padding: 3px 5px;
+    white-space: normal;
+  }
+}
+@media (max-height: 480px) {
+  #setup {
+    width: min(650px, 97vw);
+    padding: 12px 18px;
+    background: #111e34;
+  }
+  .options {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .options select,
+  .options .roundChoice select {
+    max-width: 100%;
+    padding: 6px 3px;
+  }
+  #setup h1 {
+    font-size: 26px;
+  }
+  #setup .secondary,
+  #setup .primary {
+    display: inline-block;
+    width: 48%;
+    margin: 5px 1%;
+    font-size: 15px;
+  }
+  #setup [hidden] {
+    display: none;
+  }
+  #setup .kicker {
+    display: none;
+  }
+  dialog p {
+    font-size: 11px;
+  }
+  .hud,
+  .raceStatus {
+    padding-block: 2px;
+  }
+  .stage .banner {
+    padding: 2px 5px;
+  }
+}
+
+#setup {
+  background-position:
+    center,
+    center -79px;
+  background-size:
+    cover,
+    100% auto;
+}
+#setup .kicker {
+  text-shadow: 0 1px 4px #000;
+}
+#setup h1 {
+  word-spacing: 0.15em;
+}
+#setup .options select {
+  max-width: 100%;
+  min-height: 39px;
+}
+#setup label[hidden] {
+  display: none;
+}
+#setup .options label {
+  min-width: 0;
+}
+#setup .options {
+  align-items: end;
+}
+.raceStatus {
+  line-height: 1.04;
+}
+.raceStatus small {
+  display: block;
+}
+@media (max-height: 710px) {
+  #setup {
+    background-position:
+      center,
+      center -104px;
+  }
+}
+@media (max-width: 540px) {
+  #setup {
+    padding-top: 115px;
+    background-position:
+      center,
+      center -43px;
+  }
+  #setup .options select {
+    font-size: 11px;
+  }
+  #setup h1 {
+    font-size: 30px;
+  }
+  #setup p {
+    font-size: 12px;
+  }
+}
+@media (max-height: 480px) and (min-width: 570px) {
+  body:has(.three-pile-host) main:has(.stage):has(#scene) {
+    grid-template-columns: minmax(0, 1fr) min(42vw, 345px) !important;
+    grid-template-rows: 38px minmax(0, 1fr) !important;
+    gap: 4px !important;
+    padding: 4px !important;
+  }
+  body:has(.three-pile-host) main:has(.stage):has(#scene) > .console {
+    grid-column: 2 !important;
+    grid-row: 1/3 !important;
+    justify-content: center !important;
+    padding: 5px !important;
+    min-width: 0;
+  }
+  main:has(#scene) > header {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  main:has(#scene) > .stage {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .brand b,
+  .consoleFoot,
+  #feedback {
+    display: none;
+  }
+  #choices > .number-entry.shared-card-console > .card-console-dock {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 5px !important;
+  }
+  #choices .number-pad {
+    --r2-key-h: clamp(30px, 13vh, 44px);
+  }
+  .hud > div {
+    min-width: 36px;
+  }
+  .hud strong {
+    font-size: 12px;
+  }
+  .raceStatus {
+    min-width: 102px;
+  }
+  .raceStatus small {
+    font-size: 5px;
+  }
+  .banner {
+    font-size: 6.5px;
+    max-width: 50%;
+  }
+  .speed span {
+    font-size: 6px;
+  }
+  #setup {
+    padding: 10px 12px;
+    background: #111e34;
+  }
+}
+
+#motor svg {
+  vertical-align: middle;
+}
+#motor[aria-pressed="true"] {
+  background: #ffca38;
+  color: #121f34;
+}
+#motor[aria-pressed="true"] .soundOff,
+#motor[aria-pressed="false"] .soundOn {
+  display: none;
+}
+header > div:last-child {
+  display: flex;
+}
+.lapStrip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 900 10px system-ui;
+  letter-spacing: 1px;
+  color: #c5cee1;
+}
+#lapLights {
+  display: flex;
+  gap: 3px;
+  transform: skew(-17deg);
+}
+#lapLights i {
+  display: block;
+  width: clamp(12px, 1.9vw, 27px);
+  height: 10px;
+  border-radius: 2px;
+  background: #3e506d;
+}
+#lapLights i.lit {
+  background: #00e1ef;
+  box-shadow: 0 0 9px #00e4ff55;
+}
+#lapLights i:nth-child(4n).lit {
+  background: #ffce2c;
+}
+.nitro .stage {
+  border-color: #15faff;
+  box-shadow: 0 0 13px #15faff7a;
+}
+.nitro .banner {
+  color: #06f0ff;
+  background: #091844;
+}
+@media (max-width: 760px) {
+  .lapStrip > span:first-child {
+    display: none;
+  }
+  .lapStrip {
+    font-size: 8px;
+    gap: 5px;
+  }
+  .brand b {
+    display: none;
+  }
+}
+@media (max-width: 570px), (max-height: 480px) {
+  .lapStrip {
+    display: none;
+  }
+  .brand {
+    font-size: 19px;
+  }
+}
+@media (max-width: 390px) {
+  header button {
+    margin-left: 3px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+}
