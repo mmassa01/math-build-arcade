@@ -104,6 +104,9 @@ const startTime = new Date("2026-07-07T12:00:00");
     await type();
     await settle();
     assert.equal((await summary()).coins, 10);
+    if (integrated) {
+      assert.equal(await p.locator("#toast.show").count(), 0, "No duplicate reward over the flight clock");
+    }
     assert.equal((await summary()).summary.correct, 1);
     await type(false, true);
     await run(900);
