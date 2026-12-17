@@ -1,0 +1,265 @@
+.horse-cinematic .track2.downsLive > :not(.downsScene) {
+  visibility: hidden !important;
+}
+.downsScene,
+.downsCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.downsScene {
+  z-index: 12;
+  overflow: hidden;
+}
+.downsTag {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  border: 1px solid #fffc;
+  box-shadow: 0 2px 8px #0003;
+  font:
+    950 10px/1 system-ui,
+    sans-serif;
+  letter-spacing: 0.7px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.downsTag.gold {
+  color: #251d0b;
+  background: #ffda52;
+}
+.downsTag.blue {
+  color: #fff;
+  background: #135ab0;
+}
+.downsTag:after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: calc(50% - 4px);
+  border: 4px solid transparent;
+  border-top-color: white;
+  border-bottom: 0;
+}
+.surging .downsTag.gold {
+  background: #a5ffbf;
+  color: #002920;
+  box-shadow: 0 0 16px #fff9a0;
+}
+#raceCamera[hidden] {
+  display: none !important;
+}
+body.horse-cinematic .horse-controls:before {
+  content: "GOLD  CUP";
+}
+body.horse-cinematic.horse-demo .horse-controls:before {
+  content: "DEMO  •  NO SAVES";
+}
+body.horse-cinematic .race-stage {
+  padding: 7px 12px 10px !important;
+}
+body.horse-cinematic .race-wrap {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 6px 9px;
+}
+body.horse-cinematic .race-wrap > .race-heading {
+  grid-area: 1/1;
+  display: flex;
+  gap: 12px;
+  padding: 0 !important;
+  align-items: center;
+  margin: 0 !important;
+  min-height: 31px;
+}
+body.horse-cinematic .race-heading h1 {
+  margin: 0 !important;
+  font-size: 20px !important;
+  letter-spacing: 0.8px !important;
+}
+body.horse-cinematic .race-heading .race-eyebrow {
+  display: none;
+}
+body.horse-cinematic .race-wrap > .race-hud {
+  grid-area: 1/2;
+  margin: 0 !important;
+  min-height: 0;
+}
+body.horse-cinematic .race-wrap > .track2 {
+  grid-area: 2/1/3/3;
+  align-self: stretch;
+  height: 100% !important;
+  max-height: none !important;
+  box-sizing: border-box;
+}
+body.horse-cinematic .race-wrap > .qcard {
+  grid-area: 3/1/4/3;
+  margin: 0 !important;
+  min-width: 0;
+  padding: 7px 11px !important;
+}
+body.horse-cinematic .horse-controls {
+  min-height: 0;
+  padding: 6px 12px;
+}
+body.horse-cinematic .horse-controls button:focus-visible {
+  outline: 3px solid #ffcf5a;
+}
+@media (max-height: 580px), (max-width: 850px) {
+  body.horse-cinematic .race-heading h1 {
+    display: none;
+  }
+  body.horse-cinematic:not(.horse-demo) .horse-controls:before {
+    content: "TIGER DOWNS";
+  }
+  body.horse-cinematic .race-wrap > .race-heading {
+    min-height: 24px;
+  }
+  body.horse-cinematic .race-wrap > .race-hud .chip2 {
+    font-size: 10px !important;
+    padding: 3px 6px !important;
+  }
+  body.horse-cinematic .race-stage {
+    padding: 5px 6px !important;
+  }
+  body.horse-cinematic .race-skill {
+    padding: 4px 6px !important;
+    min-width: 0;
+    font-size: 10px !important;
+  }
+}
+@media (max-width: 700px) {
+  body.horse-cinematic .horse-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    justify-content: center;
+    padding: 4px 5px;
+  }
+  body.horse-cinematic .horse-controls:before {
+    width: auto;
+    margin: 0;
+    flex: 1 1 auto;
+    font-size: 9px;
+  }
+  body.horse-cinematic .horse-controls select,
+  body.horse-cinematic .horse-controls button {
+    min-height: 32px;
+  }
+  body.horse-cinematic .race-hud .best-chip {
+    display: none !important;
+  }
+  body.horse-cinematic .race-wrap {
+    grid-template-columns: auto 1fr;
+    gap: 5px 2px;
+  }
+  .downsTag {
+    font-size: 8px;
+    padding: 3px 6px;
+  }
+}
+
+body.horse-cinematic #downsAudio {
+  display: grid;
+  place-items: center;
+  padding: 3px 7px;
+  min-width: 32px;
+}
+#downsAudio[aria-pressed="true"] .slash {
+  display: none;
+}
+body.horse-cinematic #downsAudio[aria-pressed="true"] {
+  color: #ffcc54;
+}
+@media (max-width: 850px) {
+  body.horse-cinematic .horse-controls .roundChoice {
+    font-size: 0 !important;
+    gap: 0 !important;
+  }
+  body.horse-cinematic .horse-controls {
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px 5px;
+  }
+  body.horse-cinematic .horse-controls button,
+  body.horse-cinematic .horse-controls select {
+    font-size: 11px !important;
+    padding: 5px 6px !important;
+  }
+  body.horse-cinematic .horse-controls:before {
+    font-size: 9px;
+  }
+}
+@media (max-height: 480px) and (min-width: 570px) {
+  body.horse-cinematic .race-stage .race-wrap {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) min(42vw, 345px) !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    gap: 4px !important;
+    min-height: 0 !important;
+  }
+  body.horse-cinematic .race-wrap > .race-hud .best-chip {
+    display: none !important;
+  }
+  body.horse-cinematic .race-wrap > .race-hud {
+    gap: 3px !important;
+  }
+  body.horse-cinematic .race-wrap > .race-heading {
+    min-width: 0;
+  }
+  body.horse-cinematic .race-wrap > .track2 {
+    grid-area: 2/1/3/3 !important;
+    min-height: 0 !important;
+  }
+  body.horse-cinematic .race-wrap > .qcard {
+    grid-area: 1/3/3/4 !important;
+    min-width: 0;
+    padding: 4px !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  body.horse-cinematic #ans .card-console-dock {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 5px !important;
+  }
+  body.horse-cinematic #ans .number-pad {
+    --r2-key-h: clamp(30px, 12vh, 44px);
+  }
+  body.horse-cinematic .horse-controls {
+    min-height: 0 !important;
+    padding: 3px 5px !important;
+  }
+  body.horse-cinematic .horse-controls select,
+  body.horse-cinematic .horse-controls button {
+    min-height: 29px !important;
+  }
+}
+
+@media (max-width: 700px) {
+  body.horse-cinematic .horse-controls .roundChoice select {
+    width: 90px !important;
+  }
+  body.horse-cinematic .horse-controls > select {
+    width: auto !important;
+    max-width: 127px !important;
+  }
+  body.horse-cinematic .horse-controls > select,
+  body.horse-cinematic .horse-controls .roundChoice select,
+  body.horse-cinematic .horse-controls button {
+    font-size: 10px !important;
+    padding: 4px !important;
+  }
+  body.horse-cinematic .horse-controls #horsePause {
+    width: auto;
+    min-width: 46px;
+  }
+}
+body.horse-cinematic #downsAudio[hidden] {
+  display: none !important;
+}

@@ -326,7 +326,7 @@
 </script>
 <script src="economy.js?v=dragons-33">
 </script>
-<script src="arcade.js?v=thunder1">
+<script src="arcade.js?v=derby1">
 </script>
 <script src="pathway-ui.js?v=landing-53">
 </script>
@@ -334,7 +334,7 @@
 </script>
 <script>
 // Keep the hub as the previous history entry when a game link is shared.
-const sharedGame = /^\?(play|demo)=(rift|subway|dirt|sprint)$/.exec(location.search);
+const sharedGame = /^\?(play|demo)=(rift|subway|dirt|sprint|horse)$/.exec(location.search);
 if (sharedGame) {
   const [, action, gameName] = sharedGame;
   const gameKey = gameName === 'dirt' ? 'sprint' : gameName;
