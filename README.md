@@ -1,10 +1,12 @@
 # Math Build Arcade
 
-Math Build Arcade is a browser-based math fluency arcade with ten student games, shared progress, five fluency pathways, an in-browser economy, and a fictional educator reporting preview.
+Math Build Arcade is a browser-based math fluency arcade with eleven student games, shared progress, five fluency pathways, an in-browser economy, and a fictional educator reporting preview.
 
 The production website is deployed from the `dist/` directory through GitHub Pages. No build step or server runtime is required.
 
 Live site: <https://mmassa01.github.io/math-build-arcade/>
+
+[Play Rift Riders](https://mmassa01.github.io/math-build-arcade/?play=rift) or [watch the demo](https://mmassa01.github.io/math-build-arcade/?demo=rift). Clear eight gates per world and finish the round with 24 or more to earn the flight trophy. Four consecutive correct answers trigger a roll. The demo uses the same cards and awards no progress.
 
 ## Play locally
 

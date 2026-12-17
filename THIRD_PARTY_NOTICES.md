@@ -2,6 +2,12 @@
 
 This file consolidates notices for third-party components distributed with Math Build Arcade. Project-specific code, writing, and artwork remain covered by `RIGHTS.md` unless a file says otherwise.
 
+## Rift Riders
+
+The flight scene uses the Arcade's bundled Three.js. The ship, sky, water, terrain and gates are procedural, and the cover is a capture of the game. The game synthesizes sound with Web Audio.
+
+Exo 2 and Orbitron are served locally from Fontsource packages under the SIL Open Font License 1.1. The full notices are in `dist/rift/exo-2-LICENSE.txt` and `dist/rift/orbitron-LICENSE.txt`.
+
 ## Lilita One
 
 The bundled `LilitaOne-Regular.ttf` font was designed by Juan Montoreano and is licensed under the SIL Open Font License, Version 1.1. The reserved font name is Lilita.

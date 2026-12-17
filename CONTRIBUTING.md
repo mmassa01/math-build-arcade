@@ -17,7 +17,7 @@
 - Embedded games must validate both the message origin and parent window.
 - Student saves must recover safely from missing, blocked, malformed, or older browser storage.
 - All controls must remain usable with keyboard input and touch.
-- Keep all ten games visually usable at desktop, tablet, phone, and short landscape.
+- Keep all eleven games visually usable at desktop, tablet, phone, and short landscape.
 - The educator dashboard must label fictional data and must not imply a live district connection.
 
 ## Source conventions
