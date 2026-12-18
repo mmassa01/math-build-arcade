@@ -1,46 +1,138 @@
-import * as T from "../store/vendor/three.module.min.js";
-import { Motion, clamp } from "./gallop.mjs?v=derby1";
-import { horse } from "./thoroughbred.mjs?v=derby1";
-import { course, footprints } from "./downs-track.mjs?v=derby1";
+import { Motion, clamp, cycle } from "./gallop.mjs?v=classic2";
+
+// Start each stride with the hind feet coming down. The original drawings
+// already contain the rider's seat, hand and rein motion. Never stretch a limb.
+const poses = [6, 7, 0, 1, 2, 3, 4, 5];
+export function frameAt(phase) {
+  const p = cycle(phase);
+  return poses[
+    p < 0.13
+      ? 0
+      : p < 0.25
+        ? 1
+        : p < 0.34
+          ? 2
+          : p < 0.415
+            ? 3
+            : p < 0.557
+              ? 4
+              : p < 0.707
+                ? 5
+                : p < 0.87
+                  ? 6
+                  : 7
+  ];
+}
+export function framing(w, h, split, lens) {
+  const small = clamp((1.94 - w / h) * 1.3);
+  const size = Math.min(
+    w * (0.33 + 0.13 * small + 0.068 * lens),
+    h * (0.633 + 0.101 * lens),
+    505,
+  );
+  const other = size * (0.8 + 0.055 * small);
+  // Both noses share a start line. Reserve the whole horse at each extreme.
+  const x = (w + size * 0.93) * 0.5;
+  const span = Math.min(size * 0.84, Math.max(0, (w - size) * 0.46));
+  return [size, other].map((width, i) => ({
+    width,
+    nose: x + (i ? -1 : 1) * span * split,
+    y: h * (i ? 0.551 + 0.019 * lens : 0.911 + 0.007 * lens),
+  }));
+}
+
+function strip(ctx, image, sourceY, sourceH, y, height, offset, width) {
+  const tile = (height * image.naturalWidth) / sourceH;
+  let x = -(offset % (tile * 2));
+  for (let n = 0; x < width; n++, x += tile) {
+    if (x + tile < 0) continue;
+    ctx.save();
+    ctx.translate(n % 2 ? x + tile : x, y);
+    if (n % 2) ctx.scale(-1, 1);
+    ctx.drawImage(
+      image,
+      0,
+      sourceY,
+      image.naturalWidth,
+      sourceH,
+      0,
+      0,
+      tile + 0.55,
+      height,
+    );
+    ctx.restore();
+  }
+}
+function finishMark(ctx, x, h) {
+  ctx.save();
+  ctx.translate(x, 0);
+  const unit = h * 0.025;
+  for (let i = 0; i < 20; i++)
+    for (let j = 0; j < 3; j++) {
+      ctx.fillStyle = (i + j) % 2 ? "#fff8dc" : "#153036";
+      ctx.fillRect(
+        (j - 1) * unit,
+        h * 0.503 + i * unit,
+        unit + 0.4,
+        unit + 0.5,
+      );
+    }
+  ctx.fillStyle = "#fff8dc";
+  ctx.fillRect(-unit * 0.36, h * 0.225, unit * 0.78, h * 0.34);
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = "#cf3130";
+    ctx.fillRect(
+      -unit * 0.36,
+      h * 0.225 + i * unit * 2.7,
+      unit * 0.78,
+      unit * 1.34,
+    );
+  }
+  ctx.fillStyle = "#113c35";
+  ctx.strokeStyle = "#ffdd79";
+  ctx.lineWidth = 2;
+  ctx.fillRect(-unit * 4.5, h * 0.15, unit * 9, unit * 3.1);
+  ctx.strokeRect(-unit * 4.5, h * 0.15, unit * 9, unit * 3.1);
+  ctx.font = "900 " + unit * 1.62 + "px system-ui";
+  ctx.fillStyle = "#fff8dc";
+  ctx.textAlign = "center";
+  ctx.fillText("FINISH", 0, h * 0.203);
+  ctx.restore();
+}
 
 function makeView() {
-  const canvas = document.createElement("canvas");
+  const canvas = document.createElement("canvas"),
+    ctx = canvas.getContext("2d", { alpha: false });
   canvas.className = "downsCanvas";
-  canvas.setAttribute("aria-hidden", "true");
-  const renderer = new T.WebGLRenderer({
-    canvas,
-    antialias: true,
-    alpha: false,
-    powerPreference: "high-performance",
-  });
-  const scene = new T.Scene(),
-    cam = new T.PerspectiveCamera(29, 1, 0.1, 178);
-  const track = course(scene),
-    fx = footprints(scene);
-  const pace = horse({ coat: "#525565", silk: "#178be9" }, true);
-  let me,
-    key,
-    host,
-    behind = false,
-    quality = 1,
-    slow = 0;
-  scene.add(pace.root);
-  const cache = new Map(),
-    wrap = document.createElement("div");
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute(
+    "aria-label",
+    "Tiger Downs. Your horse in the near lane and the pace horse in the far lane.",
+  );
+  const wrap = document.createElement("div");
   wrap.className = "downsScene";
   wrap.append(canvas);
   const badges = ["YOU", "PACE"].map((name, i) => {
-    const e = document.createElement("span");
-    e.className = "downsTag " + (i ? "blue" : "gold");
-    e.textContent = name;
-    wrap.append(e);
-    return e;
+    const b = document.createElement("span");
+    b.className = "downsTag " + (i ? "blue" : "gold");
+    b.textContent = name;
+    wrap.append(b);
+    return b;
   });
+  let savedArt,
+    close = false,
+    host,
+    prev,
+    lens = 0,
+    pool = [],
+    seed = 42;
+  const rand = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const camera = document.getElementById("raceCamera");
   camera.onclick = () => {
-    behind = !behind;
-    camera.textContent = behind ? "Side view" : "Chase cam";
-    camera.setAttribute("aria-pressed", String(behind));
+    close = !close;
+    camera.textContent = close ? "Wide view" : "Rail cam";
+    camera.setAttribute("aria-pressed", String(close));
   };
   function detach() {
     host?.classList.remove("downsLive");
@@ -48,12 +140,13 @@ function makeView() {
     host = null;
     camera.hidden = true;
   }
-  canvas.addEventListener("webglcontextlost", (e) => {
-    e.preventDefault();
-    detach();
-  });
-  function render(el, d, look, events, dt, reduced, closing) {
-    if (renderer.getContext().isContextLost()) return;
+  function render(el, d, look, hits, dt, reduced, remaining) {
+    const art = window.HorseRaceCinema?.broadcast?.();
+    if (!art) {
+      detach();
+      return;
+    }
+    savedArt = art;
     if (host !== el) {
       detach();
       host = el;
@@ -61,100 +154,230 @@ function makeView() {
       host.classList.add("downsLive");
       camera.hidden = false;
     }
-    const newKey = JSON.stringify(look);
-    if (key !== newKey) {
-      if (me) scene.remove(me.root);
-      key = newKey;
-      if (!cache.has(key)) cache.set(key, horse(look));
-      me = cache.get(key);
-      scene.add(me.root);
-      if (cache.size > 4) {
-        const first = cache.keys().next().value;
-        const entry = cache.get(first);
-        entry.root.traverse((o) => {
-          if (o.isMesh) {
-            o.geometry.dispose();
-            if (o.material.map) {
-              o.material.map.dispose();
-              o.material.dispose();
-            }
-          }
-        });
-        cache.delete(first);
-      }
+    const first = prev !== d;
+    if (first) {
+      prev = d;
+      pool = [];
+      lens = +close;
     }
-    const w = host.clientWidth,
-      h = host.clientHeight;
+    const w = el.clientWidth,
+      h = el.clientHeight;
     if (!w || !h) return;
-    const aspect = w / h;
-    if (dt > 0.055 && d.elapsed > 0 && ++slow > 24 && quality > 0.84) {
-      slow = 0;
-      quality -= 0.16;
+    const ratio = Math.min(
+      2,
+      Math.max(1, devicePixelRatio || 1),
+      Math.sqrt(2400000 / (w * h)),
+    );
+    const bw = Math.round(w * ratio),
+      bh = Math.round(h * ratio);
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
     }
-    const ratio =
-      Math.min(1.75, devicePixelRatio || 1, Math.sqrt(1500000 / (w * h))) *
-      quality;
-    const width = Math.round(w * ratio),
-      height = Math.round(h * ratio);
-    if (canvas.width !== width || canvas.height !== height)
-      renderer.setSize(width, height, false);
+    ctx.setTransform(bw / w, 0, 0, bh / h, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    const final = remaining != null && remaining < 4.7;
+    const desired = close ? 1 : final ? 0.48 : 0;
+    if (reduced || !d.elapsed) lens = desired;
+    else if (dt) lens += (desired - lens) * (1 - Math.exp(-dt * 5));
     const power = reduced ? 0 : d.power;
-    const lanes = [me.root, pace.root];
-    if (behind) {
-      const distance = 11.4 + Math.abs(d.split) * 2.6;
-      cam.position.set(-distance, 3.9 - 0.27 * power, -3.6);
-      cam.lookAt(0, 1.46, -3.6);
-      cam.fov =
-        Math.max(28, (2 * Math.atan(0.565 / aspect) * 180) / Math.PI) +
-        2 * power;
-      me.root.position.set(d.split * 3.9, 0, 0);
-      pace.root.position.set(-d.split * 3.9, 0, -7.2);
-    } else {
-      // Project the two hoof planes separately so that a tie reads as a tie.
-      const zoom = clamp((1.12 - aspect) * 0.62, 0, 0.22);
-      cam.fov = 28 + zoom * 32 + power * 0.85;
-      cam.position.set(0, 5.6, 10);
-      cam.rotation.set(-0.301, 0, 0);
-      const margin = Math.max(
-        0,
-        Math.tan((cam.fov * Math.PI) / 360) * aspect * 10.68 - 2.08,
+    const lanes = framing(w, h, d.split, lens + power * 0.32);
+    const dist = reduced ? 0 : d.travel;
+    const pano = art.course,
+      H = pano.naturalHeight;
+    // Distant grandstand, near rail and running surface have different depths.
+    const horizon = h * (0.451 + 0.031 * lens);
+    const m = h * 0.152;
+    strip(ctx, pano, 0, H * 0.56, 0, horizon + 1, dist * m * 0.126, w);
+    strip(ctx, pano, H * 0.56, H * 0.44, horizon, h - horizon + 1, dist * m, w);
+    const light = ctx.createLinearGradient(0, horizon, 0, h);
+    light.addColorStop(0, "#51251524");
+    light.addColorStop(0.47, "#feb56108");
+    light.addColorStop(1, "#5d230f3b");
+    ctx.fillStyle = light;
+    ctx.fillRect(0, horizon, w, h - horizon);
+    if (final && !reduced)
+      finishMark(
+        ctx,
+        Math.max(...lanes.map((l) => l.nose)) +
+          Math.max(0, remaining - 0.1) * h * 1.4,
+        h,
       );
-      const range = Math.min(4.45, margin * 0.92);
-      me.root.position.set(range * d.split, 0, 0);
-      pace.root.position.set(-range * d.split * 1.57, 0, -7.2);
+    if (reduced) pool = [];
+    for (const p of pool) {
+      p.t += dt;
+      p.x -= dt * (d.speed + 0.8) * m * (p.i ? 0.84 : 1);
+      p.y += p.v * dt;
+      p.v -= dt * 425;
     }
-    cam.aspect = aspect;
-    cam.updateProjectionMatrix();
-    cam.updateMatrixWorld();
-    track(d, behind, closing, reduced);
-    const poses = [
-      me.update(d.horses[0], d, reduced),
-      pace.update(d.horses[1], d, reduced),
-    ];
-    fx(d, lanes, poses, events, cam, dt, look.trail);
-    renderer.render(scene, cam);
-    for (let i = 0; i < 2; i++) {
-      const p = lanes[i].position.clone();
-      p.y = 2.34;
-      if (!behind) {
-        if (!i) {
-          p.x -= aspect > 1.95 ? 1.89 : 1.3;
-          p.y = 1.96;
-        } else p.x -= 0.58;
+    pool = pool.filter((p) => p.t < p.life);
+    for (const e of hits) {
+      const l = lanes[e.horse],
+        x = l.nose - l.width * [0.73, 0.69, 0.25, 0.33][e.leg];
+      for (let i = 0; i < 9; i++) {
+        pool.push({
+          i: e.horse,
+          x: x + rand() * 12,
+          y: 0,
+          v: 32 + rand() * 66,
+          life: 0.26 + rand() * 0.23,
+          t: 0,
+          smoke: i < 3,
+          scale: rand() * 0.7 + 0.5,
+          color: e.horse
+            ? "#6e3718"
+            : look.trail === "gold"
+              ? "#ffce44"
+              : look.trail === "rainbow"
+                ? "hsl(" + rand() * 360 + ",85%,62%)"
+                : look.trail === "flame"
+                  ? "#ff742b"
+                  : look.trail === "sparkle"
+                    ? "#ffeeba"
+                    : "#753e23",
+        });
       }
-      p.project(cam);
-      const tag = badges[i];
-      tag.style.left = clamp(0.5 + p.x * 0.5, 0.1, 0.9) * w + "px";
-      tag.style.top = Math.max(22, (0.5 - 0.5 * p.y) * h) + "px";
     }
-    const hit = !reduced && d.hit > 0.02;
-    badges[0].textContent = hit ? "YOU  +1" : "YOU";
-    wrap.classList.toggle("surging", hit);
-    wrap.dataset.camera = behind ? "chase" : "side";
+    for (const i of [1, 0]) {
+      const l = lanes[i],
+        horse = d.horses[i],
+        phase = horse.phase;
+      const f = reduced || !d.elapsed ? 0 : frameAt(phase);
+      const { cw, ch, y: top, h: height } = art.crop;
+      const scale = l.width / cw,
+        ox = l.nose - l.width * 0.981;
+      const flight =
+        reduced || !d.elapsed
+          ? 0
+          : Math.max(0, -Math.cos(phase * Math.PI * 2 - 1.87));
+      const bob =
+        reduced || !d.elapsed
+          ? 0
+          : Math.cos(phase * Math.PI * 2 + 1.22) * 0.012 * l.width;
+      const ground = l.y;
+      const oy =
+        ground - height * scale + Math.min(0.012 * l.width, bob + 5 * scale);
+      const sx = (f % 4) * cw,
+        sy = Math.floor(f / 4) * ch + top;
+      const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      shade.addColorStop(0, "#381c0ec9");
+      shade.addColorStop(1, "#381c0e00");
+      ctx.save();
+      ctx.translate(l.nose - 0.47 * l.width, ground - 0.006 * l.width);
+      ctx.scale(l.width * 0.49, l.width * 0.052);
+      ctx.fillStyle = shade;
+      ctx.globalAlpha = 0.91 - 0.26 * flight;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+      for (const p of pool)
+        if (p.i === i) {
+          const u = p.t / p.life;
+          const py = ground - (Math.max(0, p.y) * l.width) / 320;
+          ctx.globalAlpha = (1 - u) * (p.smoke ? 0.3 : 0.83);
+          if (p.smoke) {
+            const r = (0.014 + u * 0.078) * p.scale * l.width;
+            const dust = ctx.createRadialGradient(p.x, py, 0, p.x, py, r);
+            dust.addColorStop(0, "#ffdfac");
+            dust.addColorStop(1, "#efbd7700");
+            ctx.fillStyle = dust;
+            ctx.fillRect(p.x - r, py - r, 2 * r, 2 * r);
+          } else {
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x, py, 2.4 * p.scale, 2.1 * p.scale);
+          }
+        }
+      ctx.globalAlpha = 1;
+      ctx.drawImage(
+        art.riders[i],
+        sx,
+        sy,
+        cw,
+        height,
+        ox,
+        oy,
+        l.width,
+        height * scale,
+      );
+      const badge = badges[i];
+      badge.style.left =
+        clamp(l.nose - l.width * (i ? 0.48 : 0.925), 34, w - 34) + "px";
+      badge.style.top =
+        Math.max(22, ground - height * scale * (i ? 1 : 0.66) - 3) + "px";
+      badge.dataset.stride = f;
+    }
+    // Trackside fence stays below the hooves in both cameras.
+    const y = h * 0.955,
+      spacing = Math.max(82, h * 0.51);
+    ctx.fillStyle = "#88572c";
+    ctx.fillRect(0, y + 3, w, 4);
+    ctx.fillStyle = "#fff5d9";
+    for (let x = -((dist * m * 1.24) % spacing); x < w; x += spacing)
+      ctx.fillRect(x, y, spacing * 0.058, h - y);
+    ctx.fillRect(0, y, w, Math.max(3, h * 0.014));
+    badges[0].textContent = d.hit > 0 ? "YOU  +1" : "YOU";
+    wrap.classList.toggle("surging", d.hit > 0);
+    wrap.dataset.camera = close ? "rail" : "wide";
   }
-  return { render, detach };
+  function finish() {
+    const card = document.querySelector("#app .sign");
+    if (!host || !card || card.querySelector(".downsFinish")) return;
+    const art = savedArt;
+    if (!art || !host.classList.contains("downsLive")) return;
+    const shot = document.createElement("canvas");
+    shot.className = "downsFinish";
+    shot.width = 1280;
+    shot.height = 370;
+    shot.setAttribute("aria-hidden", "true");
+    const c = shot.getContext("2d");
+    const { course, crop, riders } = art;
+    const H = course.naturalHeight,
+      W = course.naturalWidth;
+    c.drawImage(course, W * 0.095, 0, W * 0.81, H * 0.93, 0, 0, 1280, 370);
+    finishMark(c, 910, 370);
+    c.fillStyle = "#451e0d55";
+    c.beginPath();
+    c.ellipse(650, 347, 178, 12, 0, 0, Math.PI * 2);
+    c.fill();
+    c.drawImage(
+      riders[0],
+      0,
+      crop.y,
+      crop.cw,
+      crop.h,
+      425,
+      347 - (449 * crop.h) / crop.cw,
+      449,
+      (449 * crop.h) / crop.cw,
+    );
+    const medal = card.firstElementChild;
+    card.classList.add("downsResult");
+    card.prepend(shot);
+    if (medal) medal.classList.add("downsMedal");
+    if (!low.matches) {
+      const shower = document.createElement("div");
+      shower.className = "downsConfetti";
+      shower.setAttribute("aria-hidden", "true");
+      for (let j = 0; j < 45; j++) {
+        const flake = document.createElement("i");
+        flake.style.cssText =
+          "left:" +
+          rand() * 100 +
+          "%;background:" +
+          ["#ffd767", "#fff5d9", "#d03b2b", "#1aa68b"][j % 4] +
+          ";animation-delay:" +
+          rand() * 0.82 +
+          "s;animation-duration:" +
+          (1.1 + rand() * 0.86) +
+          "s;";
+        shower.append(flake);
+      }
+      card.append(shower);
+    }
+  }
+  return { render, detach, finish };
 }
-const low = matchMedia("(prefers-reduced-motion: reduce)");
+
+const low = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
 let view,
   last = 0,
   race,
@@ -211,6 +434,13 @@ function loop(now) {
             : null;
         if (remaining != null && remaining <= 5 && d.closeAt == null)
           d.closeAt = d.elapsed + remaining;
+        // The exhibition uses a finite deck instead of the timed clock.
+        if (
+          info.automated &&
+          race.i === race.items.length - 1 &&
+          d.closeAt == null
+        )
+          d.closeAt = d.elapsed + 1.25;
         view.render(
           el,
           d,
@@ -222,6 +452,7 @@ function loop(now) {
         );
       } else view?.detach();
     } else {
+      if (typeof K !== "undefined" && K.stage === "done") view?.finish();
       view?.detach();
       oldTrack = null;
     }
@@ -233,4 +464,4 @@ function loop(now) {
   }
   if (!failed) requestAnimationFrame(loop);
 }
-requestAnimationFrame(loop);
+if (typeof window !== "undefined") requestAnimationFrame(loop);

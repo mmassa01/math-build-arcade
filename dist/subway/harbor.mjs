@@ -135,7 +135,16 @@ function beam(parent, from, to, r, mat) {
   return m;
 }
 const basic = (color) => new T.MeshBasicMaterial({ color, toneMapped: false });
-function wheel(parent) {
+// The train passes the pier at the same depth as the waterfront palms.
+// Recycle only well behind the lens, beyond the fog on the next stretch.
+export function pierZ(travel) {
+  const period = 432;
+  const distance = travel * 0.56;
+  return (
+    86 - distance + period * Math.floor((distance + period - 124) / period)
+  );
+}
+export function wheel(parent) {
   const white = material("#ffefca"),
     lights = basic("#ffdb62"),
     coral = material("#f95531"),
@@ -144,13 +153,24 @@ function wheel(parent) {
     wheel = new T.Group();
   parent.add(hub);
   hub.add(wheel);
-  hub.position.set(24, 7, 37);
-  hub.rotation.y = -0.44;
+  hub.name = "Boardwalk pier";
+  hub.position.set(23, 6.7, pierZ(0));
+  const deck = new T.Group();
+  const timber = material("#643c38");
+  box(deck, 0, -13, 0, 22, 0.82, 5.7, timber);
+  box(deck, 0, -12.78, -2.9, 22, 0.24, 0.12, lights);
+  for (let i = -10; i <= 10; i += 4) {
+    box(deck, i, -15.6, -2, 0.49, 4.9, 0.5, timber);
+    box(deck, i, -15.6, 2, 0.49, 4.9, 0.5, timber);
+  }
+  batchStatic(deck);
+  hub.add(deck);
+  hub.rotation.y = 0.52;
   for (const sign of [-1, 1])
     beam(
       hub,
       new T.Vector3(0, 0, -0.7),
-      new T.Vector3(sign * 6, -18, -0.7),
+      new T.Vector3(sign * 5, -12.6, -0.7),
       0.64,
       white,
     );
@@ -161,18 +181,47 @@ function wheel(parent) {
         r === 11.1 ? lights : coral,
       ),
     );
+  // Gondolas swing from the rotating rim and hang upright under gravity.
+  const cars = new T.InstancedMesh(
+    new T.BoxGeometry(1.59, 1.19, 1.48),
+    material("#ffffff"),
+    18,
+  );
+  const glass = new T.InstancedMesh(
+    new T.BoxGeometry(1.33, 0.47, 1.53),
+    basic("#ffeeae"),
+    18,
+  );
+  const pose = new T.Object3D();
+  hub.add(cars, glass);
   for (let i = 0; i < 18; i++) {
     const a = (tau * i) / 18,
       x = 10.83 * sin(a),
       y = 10.83 * cos(a);
     beam(wheel, new T.Vector3(), new T.Vector3(x, y, 0), 0.086, white);
-    sphere(wheel, x, y, 0, 0.855, 0.78, 0.79, i % 2 ? coral : cabin);
-    sphere(wheel, x, y, -0.717, 0.316, 0.316, 0.18, lights);
+    cars.setColorAt(i, (i % 2 ? coral : cabin).color);
+    sphere(wheel, x, y, -0.59, 0.24, 0.24, 0.2, lights);
   }
   sphere(wheel, 0, 0, -0.14, 1.46, 1.46, 0.67, coral);
   sphere(wheel, 0, 0, -0.75, 0.76, 0.76, 0.32, lights);
   batchStatic(wheel);
-  return wheel;
+  return (travel, t) => {
+    hub.position.z = pierZ(travel);
+    hub.visible = hub.position.z > -29 && hub.position.z < 370;
+    wheel.rotation.z = t * 0.165;
+    if (!hub.visible) return;
+    for (let i = 0; i < 18; i++) {
+      const a = (tau * i) / 18 - wheel.rotation.z;
+      pose.rotation.z = 0.043 * sin(t * 1.85 + i * 2.2);
+      pose.position.set(10.83 * sin(a), 10.83 * cos(a) - 0.63, 0);
+      pose.updateMatrix();
+      cars.setMatrixAt(i, pose.matrix);
+      pose.position.y += 0.17;
+      pose.updateMatrix();
+      glass.setMatrixAt(i, pose.matrix);
+    }
+    cars.instanceMatrix.needsUpdate = glass.instanceMatrix.needsUpdate = true;
+  };
 }
 function palms(scene) {
   const root = new T.Group(),
@@ -372,7 +421,13 @@ export function harbor(view) {
             -v.wall.geometry.parameters.depth / 2 - 0.09,
           ]);
   glints.count = points.length;
-  return (m, camera) => {
+  let session,
+    pierStart = 0;
+  return (m, camera, run) => {
+    if (session !== run) {
+      session = run;
+      pierStart = m.travel;
+    }
     const t = m.reduced ? 0 : m.t,
       d = m.district,
       i = Math.min(1, Math.floor(d)),
@@ -388,7 +443,7 @@ export function harbor(view) {
     view.fill.intensity = 1.85 - d * 0.41;
     view.rim.intensity = 1.35 + d * 0.55;
     view.rim.color.setRGB(0.43 + 0.08 * d, 0.87 - 0.26 * d, 1);
-    ferris.rotation.z = t * 0.128;
+    ferris(m.travel - pierStart, t);
     jet.position.set(110 - ((t * 11) % 262), 11.6, 74);
     for (const [i, tree] of trees.entries())
       tree.position.z = ((i * 99 + 198 - ((m.travel * 0.56) % 198)) % 198) - 46;

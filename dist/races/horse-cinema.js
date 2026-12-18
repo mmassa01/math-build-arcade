@@ -79,16 +79,22 @@
     ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(actor.art,(frame%COLS)*crop.cw,Math.floor(frame/COLS)*crop.ch+crop.y,crop.cw,crop.h,0,0,w,h);
     actor.canvas.dataset.frame=String(frame);actor.frame=frame;
   }
+  // Share the original HD gallop and racing colors with the tracking cameras.
+  api.broadcast=()=>{
+    if(!sheet||!course.naturalWidth||!actors.get('me')?.art||!actors.get('gh')?.art)return null;
+    return {course,crop,riders:[actors.get('me').art,actors.get('gh').art]};
+  };
   function tick(now){
     const dt=Math.min(.05,Math.max(0,(now-last)/1000||0));last=now;
     const active=typeof K!=='undefined'&&K.stage==='race'&&K.R&&!K.R.finished;
     if(active){
       if(race!==K.R){race=K.R;clock=distance=previousCorrect=surge=0;actors.clear();}
-      bind();const state=window.HorseRaceStatus?.()||{},paused=state.paused||state.waiting||document.hidden;
+      bind();const state=window.HorseRaceStatus?.()||{},paused=state.paused||state.waiting||state.holding||document.hidden;
       const correct=K.R.res.filter(r=>r.status==='correct').length;
       if(correct>previousCorrect){surge=.8;previousCorrect=correct;}if(!paused){clock+=dt;surge=Math.max(0,surge-dt);}
       const lastAnswer=K.R.res.at(-1),target=lastAnswer?.status==='correct'?clamp(2.7/Math.max(.8,lastAnswer.rt||3),.85,1.35):.88;
       if(!paused&&!reduced)distance+=dt*(110+target*75);
+      if(document.querySelector('.track2.downsLive .downsScene')){requestAnimationFrame(tick);return;}
       for(const actor of actors.values()){
         if(!paused&&!reduced){actor.rate+=((actor.index?1:target)-actor.rate)*(1-Math.exp(-dt*3));actor.phase+=dt*actor.rate/.78;}
         const frame=reduced?0:frameAt(actor.phase);if(actor.frame<0||(!paused&&!reduced))draw(actor,frame,[1,4,5].includes(frame));actor.runner.classList.toggle('cinema-surge',!actor.index&&surge>0&&!reduced);

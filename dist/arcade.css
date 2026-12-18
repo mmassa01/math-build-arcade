@@ -45,25 +45,19 @@ body.arcadeHome #homeScreen{display:flex!important;flex-direction:column!importa
 .arcadeHome #homeScreen .sectionhead h2{font:900 clamp(22px,2.4vw,32px) system-ui,sans-serif;letter-spacing:-.8px}
 .arcadeHome #homeScreen .allAdventures{color:#a8eafa;font-size:13px;font-weight:750}
 .arcadeHome #homeScreen .gallery{display:block!important;height:auto!important;overflow:visible!important}
-.arcadeHome #homeScreen .gallery .tiles{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-template-rows:auto!important;gap:15px!important;padding:0 0 12px!important;overflow:visible!important;max-height:none!important;height:auto!important}
+.arcadeHome #homeScreen .gallery .tiles{--columns:6;--gutter:15px;display:flex!important;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:var(--gutter)!important;padding:0 0 12px!important;overflow:visible!important;max-height:none!important;height:auto!important}
+.arcadeHome #homeScreen .gallery .tile{flex:0 0 calc((100% + var(--gutter)) / var(--columns) - var(--gutter));min-width:0;display:flex;flex-direction:column}
+.arcadeHome #homeScreen .gallery .tile .copy{flex:1;grid-template-rows:1fr auto}
+@media(max-width:1240px){.arcadeHome #homeScreen .gallery .tiles{--columns:4}}
+@media(max-width:890px){.arcadeHome #homeScreen .gallery .tiles{--columns:3}}
+@media(max-width:690px){.arcadeHome #homeScreen .gallery .tiles{--columns:2;--gutter:10px}}
+@media(max-width:365px){.arcadeHome #homeScreen .gallery .tile .copy{grid-template-columns:1fr;grid-template-rows:1fr auto auto}.arcadeHome #homeScreen .gallery .tile .tileTools{grid-column:1}}
 .arcadeHome #homeScreen .gallery .tile{transform:none!important;min-height:0!important;background:linear-gradient(180deg,#332168,#16113e);border:2px solid #6955de;border-radius:18px;box-shadow:0 8px 0 #090826,0 15px 28px #02041999,0 0 18px #7767ff22;color:white;transition:transform .18s,box-shadow .18s}
 .arcadeHome #homeScreen .gallery .tile:nth-child(3n+2){border-color:#23ccea;box-shadow:0 8px 0 #090826,0 15px 28px #02041999,0 0 18px #13def533}
 .arcadeHome #homeScreen .gallery .tile:hover{transform:translateY(-5px)!important}
-.arcadeHome #homeScreen .gallery .art{height:auto!important;min-height:0!important;flex:none!important;aspect-ratio:1.15!important;position:relative;border-radius:0!important;background-image:url('game-art-hd.png')!important;background-size:500% auto!important;background-repeat:no-repeat!important}
-.arcadeHome #homeScreen .gallery .art img,.arcadeHome #homeScreen .gallery .art canvas,.arcadeHome #homeScreen .gallery .art .badge{display:none!important}
-.arcadeHome .tile[data-tile="horse"] .art{background-position:0 0!important}
-.arcadeHome #homeScreen .gallery .tile[data-tile="horse"] .art{background-image:none!important;background-color:#c79459!important}
-.arcadeHome #homeScreen .gallery .tile[data-tile="horse"] .art img,.arcadeHome #homeScreen .gallery .tile[data-tile="horse"] .art canvas{display:block!important;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.arcadeHome .tile[data-tile="jetski"] .art{background-position:25% 0!important}
+.arcadeHome #homeScreen .gallery .art{height:auto!important;min-height:0!important;flex:none!important;aspect-ratio:1.15!important;position:relative;border-radius:0!important;background:#15173c}
+.arcadeHome #homeScreen .gallery .art img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 html:has(#room:not([hidden])),body.arcadeHome:has(#room:not([hidden])){overflow:hidden!important}
-.arcadeHome .tile[data-tile="subway"] .art{background-position:50% 0!important}
-.arcadeHome .tile[data-tile="sprint"] .art{background-position:75% 0!important}
-.arcadeHome .tile[data-tile="castle"] .art{background-position:100% 0!important}
-.arcadeHome .tile[data-tile="seed"] .art{background-position:0 100%!important}
-.arcadeHome .tile[data-tile="hangar"] .art{background-position:25% 100%!important}
-.arcadeHome .tile[data-tile="pong"] .art{background-position:50% 100%!important}
-.arcadeHome .tile[data-tile="invaders"] .art{background-position:75% 100%!important}
-.arcadeHome .tile[data-tile="dragon"] .art{background-position:100% 100%!important}
 .arcadeHome #homeScreen .gallery .copy{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:6px;align-items:center;padding:9px 10px 10px!important;text-align:center}
 .arcadeHome #homeScreen .gallery .copy h3{grid-column:1/-1;margin:0!important;font:900 clamp(13px,1.2vw,17px)/1.2 system-ui,sans-serif;min-height:26px;display:grid;place-items:center}
 .arcadeHome #homeScreen .gallery .copy p{display:none!important}
@@ -73,13 +67,9 @@ html:has(#room:not([hidden])),body.arcadeHome:has(#room:not([hidden])){overflow:
 .arcadeHome #homeScreen .scrollRail{display:none!important}
 .arcadeHome #homeScreen .pathwayPanel{order:3;flex:none!important;background:linear-gradient(140deg,#241456,#11133e);border-color:#7e65d54d;border-radius:24px;padding:24px;margin:0}
 .arcadeHome #homeScreen>footer{order:4;margin-top:25px;color:#a8a2cf}
-@media(max-width:1100px){.arcadeHome #homeScreen .gallery .tiles{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
-@media(max-width:690px){body.arcadeHome #homeScreen{padding:12px 14px 32px!important}.arcadeHome #homeScreen .hero{padding-top:23px}.arcadeHome #homeScreen .gallery .tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}.arcadeHome #homeScreen .gallery .copy{padding:8px 6px!important;column-gap:4px}.arcadeHome #homeScreen .gallery .copy h3{font-size:12px;min-height:29px}.arcadeHome #homeScreen .gallery .playButton{font-size:11px;padding:8px 3px!important}.arcadeHome #homeScreen .gallery .tileTools button{font-size:9px}.arcadeHome #homeScreen .sectionhead{align-items:start}.arcadeHome #homeScreen .pathwayPanel{padding:14px}}
+@media(max-width:690px){body.arcadeHome #homeScreen{padding:12px 14px 32px!important}.arcadeHome #homeScreen .hero{padding-top:23px}.arcadeHome #homeScreen .gallery .copy{padding:8px 6px!important;column-gap:4px}.arcadeHome #homeScreen .gallery .copy h3{font-size:12px;min-height:29px}.arcadeHome #homeScreen .gallery .playButton{font-size:11px;padding:8px 3px!important}.arcadeHome #homeScreen .gallery .tileTools button{font-size:9px}.arcadeHome #homeScreen .sectionhead{align-items:start}.arcadeHome #homeScreen .pathwayPanel{padding:14px}}
 .arcadeHome #homeScreen .gallery .tileTools{flex-direction:column;gap:0;align-self:center}
 .arcadeHome #homeScreen .gallery .tileTools button{line-height:1.2;padding:2px 0!important}
-.arcadeHome #homeScreen .gallery .tile[data-tile="pong"] .art{background-image:none!important;background-color:#082d3c!important}.arcadeHome #homeScreen .gallery .tile[data-tile="pong"] .art img{display:block!important;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.arcadeHome #homeScreen .gallery .tile[data-tile="sprint"] .art{background-image:none!important;background-color:#67412c!important}.arcadeHome #homeScreen .gallery .tile[data-tile="sprint"] .art img{display:block!important;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.arcadeHome #homeScreen .gallery .tile[data-tile="dragon"] .art{background-image:none!important;background-color:#b0dce3!important}.arcadeHome #homeScreen .gallery .tile[data-tile="dragon"] .art img{display:block!important;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
 /* Phone actions keep a full finger-sized target without crowding the artwork. */
 @media(max-width:690px){

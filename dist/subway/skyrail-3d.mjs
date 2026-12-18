@@ -1,5 +1,5 @@
 import {Motion,smooth,mix} from './motion.mjs?v=harbor-1';
-import {harbor} from './harbor.mjs?v=harbor-1';
+import {harbor} from './harbor.mjs?v=pier2';
 import {effects,bloom,flare} from './effects.mjs?v=harbor-1';
 import * as T from '../store/vendor/three.module.min.js';
 import {box,sphere,cylinder,material,labelTexture,createTrain,createRunner,poseRunner,batchStatic,worldZ,worldX,LANE_WIDTH,ROOF_HEIGHT} from './models.mjs?v=harbor-1';
@@ -127,7 +127,7 @@ export class SkyrailScene{
   this.sleepers.position.z=-mod(travel,1.5)
   for(let i=0;i<this.stations.length;i++)this.stations[i].position.z=-30+mod(i*48+48-travel,288)
   for(const v of this.city){v.group.position.z=-55+mod(v.base-travel*.34,400);v.group.visible=v.group.position.z>-22&&v.group.position.z<265;}
-  this.port(m,this.camera)
+  this.port(m,this.camera,engine.session)
   const live=new Set()
   for(const tr of engine.trains){
    live.add(tr.id)
