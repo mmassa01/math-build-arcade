@@ -2,8 +2,9 @@
 // This module only draws. It reads the race that dirt/game.js already runs and never changes
 // cards, timing, coins, the pace rider or saved gear. If WebGL is missing, the context is lost,
 // or the frame rate stays very low, the original 2D WaveCinema picture takes over automatically.
+import {bend,course} from './reef.mjs?v=breaker1';
 import * as T from '../store/vendor/three.module.min.js';
-import {createCraft,adoptStoreCraft,craftKind,craftColor,buoyGeometry,islandGeometry,archGeometry} from './models.mjs?v=wave3d-1';
+import {createCraft,adoptStoreCraft,craftKind,craftColor,buoyGeometry,islandGeometry,archGeometry} from './models.mjs?v=breaker1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mod=(v,n)=>((v%n)+n)%n,ease=(dt,rate)=>1-Math.exp(-dt*rate);
 // The sea repeats every LOOP metres so travelled distance can wrap without a visible seam.
@@ -43,14 +44,14 @@ const textures={
 };
 
 const SUN=new T.Vector3(-.36,.2,-.91).normalize();
-const PALETTE={haze:'#bfe9f2',zenith:'#2f8fde',mid:'#7cc8ee',shallow:'#22c2cf',deep:'#0c68b4',sun:'#fff3c9'};
+const PALETTE={haze:'#bfe9f2',zenith:'#2f8fde',mid:'#7cc8ee',shallow:'#00c7c3',deep:'#035194',sun:'#fff3c9'};
 
 function waterMaterial(tex){
  return new T.ShaderMaterial({
-  uniforms:{uTex:{value:tex},uD:{value:0},uT:{value:0},uShallow:{value:new T.Color(PALETTE.shallow)},uDeep:{value:new T.Color(PALETTE.deep)},uSky:{value:new T.Color(PALETTE.mid)},uHaze:{value:new T.Color(PALETTE.haze)},uSunCol:{value:new T.Color(PALETTE.sun)},uSun:{value:SUN.clone()},uPainted:{value:0}},
+  uniforms:{uTex:{value:tex},uD:{value:0},uT:{value:0},uShallow:{value:new T.Color(PALETTE.shallow)},uDeep:{value:new T.Color(PALETTE.deep)},uSky:{value:new T.Color(PALETTE.mid)},uHaze:{value:new T.Color(PALETTE.haze)},uSunCol:{value:new T.Color(PALETTE.sun)},uSun:{value:SUN.clone()},uPainted:{value:0},uDusk:{value:0}},
   vertexShader:`uniform float uD,uT;varying vec3 vW;varying float vH;${WAVE_GLSL}
    void main(){vec3 p=position;float near=1.-smoothstep(90.,260.,length(p.xz));vH=waveH(vec2(p.x,p.z-uD),uT)*near;p.y=vH;vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-  fragmentShader:`uniform sampler2D uTex;uniform float uD,uT,uPainted;uniform vec3 uShallow,uDeep,uSky,uHaze,uSunCol,uSun;varying vec3 vW;varying float vH;${WAVE_GLSL}
+  fragmentShader:`uniform sampler2D uTex;uniform float uD,uT,uPainted,uDusk;uniform vec3 uShallow,uDeep,uSky,uHaze,uSunCol,uSun;varying vec3 vW;varying float vH;${WAVE_GLSL}
    void main(){
     vec2 p=vec2(vW.x,vW.z-uD);vec3 toEye=cameraPosition-vW;float dist=length(toEye);vec3 V=toEye/dist;
     vec3 a=texture2D(uTex,p/12.+vec2(uT*.011,uT*.017)).rgb,b=texture2D(uTex,p/40.+vec2(-uT*.006,uT*.009)).rgb;
@@ -60,9 +61,13 @@ function waterMaterial(tex){
     vec3 body=mix(uShallow,uDeep,smoothstep(6.,150.,dist));
     body=mix(body,body*(.45+1.5*mix(a,b,.45)),.62*uPainted+.3*(1.-uPainted));
     body+=uShallow*.12*smoothstep(-.1,.3,vH);
-    vec3 col=mix(body,uSky,fres*.82);
-    vec3 R=reflect(-V,n);float glint=pow(max(dot(R,uSun),0.),90.);col+=uSunCol*glint*(.25+1.1*la);
-    float crest=smoothstep(.58,.82,la*.6+lb*.6)*smoothstep(.02,.24,vH)*(1.-smoothstep(30.,110.,dist));col=mix(col,vec3(1.),crest*.55);
+    vec3 detail=texture2D(uTex,p/4.8+vec2(-.018,.023)*uT).rgb;
+    n=normalize(n+vec3(detail.g-.45,0.,detail.b-.54)*.46);
+    body*=.62+detail*.81;
+    vec3 col=mix(body,uSky,fres*.65);
+    col=mix(col,col*vec3(.76,.46,.89)+vec3(.095,.026,.085)+vec3(.72,.23,.047)*pow(max(0.,1.-abs(V.x-.24)),6.)*fres,uDusk);
+    vec3 R=reflect(-V,n);float glint=pow(max(dot(R,uSun),0.),90.);col+=uSunCol*glint*(.6+1.9*la);
+    float crest=smoothstep(.58,.82,la*.6+lb*.6)*smoothstep(.02,.24,vH)*(1.-smoothstep(30.,110.,dist));col=mix(col,vec3(1.),crest*.74);
     col=mix(col,uHaze,smoothstep(140.,1000.,dist)*.96);
     gl_FragColor=vec4(col,1.);
     #include <colorspace_fragment>
@@ -81,10 +86,14 @@ function decalMaterial(map,tint,{flow=0,additive=false}={}){
 }
 function skyMaterial(){
  return new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,
-  uniforms:{uHaze:{value:new T.Color(PALETTE.haze)},uMid:{value:new T.Color(PALETTE.mid)},uTop:{value:new T.Color(PALETTE.zenith)},uSunCol:{value:new T.Color(PALETTE.sun)},uSun:{value:SUN.clone()}},
+  uniforms:{uVista:{value:null},uLoaded:{value:0},uYaw:{value:0},uDusk:{value:0},uHaze:{value:new T.Color(PALETTE.haze)},uMid:{value:new T.Color(PALETTE.mid)},uTop:{value:new T.Color(PALETTE.zenith)},uSunCol:{value:new T.Color(PALETTE.sun)},uSun:{value:SUN.clone()}},
   vertexShader:`varying vec3 vDir;void main(){vDir=normalize(position);vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position=p.xyww;}`,
-  fragmentShader:`uniform vec3 uHaze,uMid,uTop,uSunCol,uSun;varying vec3 vDir;
+  fragmentShader:`uniform sampler2D uVista;uniform float uLoaded,uYaw,uDusk;uniform vec3 uHaze,uMid,uTop,uSunCol,uSun;varying vec3 vDir;
    void main(){vec3 d=normalize(vDir);float h=max(d.y,0.);vec3 col=mix(uHaze,uMid,smoothstep(0.,.16,h));col=mix(col,uTop,smoothstep(.12,.6,h));
+    vec2 st=vec2(.5+d.x*.61+uYaw,.577+d.y*1.13);
+    vec3 vista=texture2D(uVista,clamp(st,.001,.999)).rgb;
+    col=mix(col,vista,uLoaded*(1.-smoothstep(.91,1.,st.y)));
+    col=mix(col,col*vec3(1.06,.31,.62)+mix(vec3(.87,.19,.035),vec3(.07,.01,.17),smoothstep(.0,.42,h)),uDusk);
     float s=max(dot(d,uSun),0.);col+=uSunCol*(pow(s,2600.)*3.+pow(s,90.)*.26+pow(s,7.)*.1);
     gl_FragColor=vec4(col,1.);
     #include <colorspace_fragment>
@@ -98,7 +107,7 @@ function sprayMaterial(map){
    }`});
 }
 
-const SPRAY=260,GATES=10,GATE_SPACING=LOOP/GATES,ISLANDS=[[-150,60,1,52,26],[190,240,2,64,38],[-230,430,3,40,18],[140,610,4,48,22],[-170,790,5,70,34]],ISLAND_LOOP=960,STREAKS=22;
+const SPRAY=440,GATES=10,GATE_SPACING=LOOP/GATES,ISLANDS=[[-150,60,1,52,26],[190,240,2,64,38],[-230,430,3,40,18],[140,610,4,48,22],[-170,790,5,70,34]],ISLAND_LOOP=960,STREAKS=22;
 
 /**
  * The 3D picture. `frame(state, dt)` advances the presentation from the same state object the
@@ -117,11 +126,12 @@ export class WaveScene{
   this.lastRace=null;this.lastCorrect=0;this.lastAttempts=0;this.lastLap=0;this.lastMode='';this.archAt=16;this.archKind='start';this.seed=7;this.gearKey=null;this.pendingGear=null;
   this.labels={player:{x:0,y:0,visible:false},pace:{x:0,y:0,visible:false,edge:0,scale:1}};this._v=new T.Vector3();this._o=new T.Object3D();
   this.buildWorld();this.setGear(null);
+  this.reef=course(this.scene);this.jumpClock=2;this.dusk=0;this.cameraBlend=0;this.landings=0;this.lastBoost=false;this.rim=new T.DirectionalLight('#91f7ff',1.25);this.rim.position.set(2,5,-6);this.scene.add(this.rim);
   this.pace=this.makeEntry(createCraft(null,{gold:true}));
   if(loadTextures)this.loadArt();
  }
  buildWorld(){
-  const sky=new T.Mesh(new T.SphereGeometry(1,24,12),skyMaterial());sky.frustumCulled=false;sky.renderOrder=-10;this.scene.add(sky);
+  const sky=new T.Mesh(new T.SphereGeometry(1,24,12),skyMaterial());sky.frustumCulled=false;sky.renderOrder=-10;this.scene.add(sky);this.sky=sky.material.uniforms;
   // Water grid: dense where the riders are, stretched toward the horizon.
   const rows=76,cols=44,pos=new Float32Array(rows*cols*3),idx=[];
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const u=i/(cols-1)*2-1,v=j/(rows-1),k=(j*cols+i)*3;pos[k]=Math.sign(u)*(Math.abs(u)*18+Math.abs(u)**3.2*1500);pos[k+1]=0;pos[k+2]=16-v*26-v**3.4*2300;}
@@ -176,6 +186,7 @@ export class WaveScene{
  }
  loadArt(){
   const loader=new T.TextureLoader(),base=new URL('./art/',import.meta.url);
+  loader.load(new URL('../bay-open.png',base).href,t=>{if(this.disposed){t.dispose();return;}t.colorSpace=T.SRGBColorSpace;this.vista=t;this.sky.uVista.value=t;this.sky.uLoaded.value=1;this.clouds.visible=this.shore.visible=false;for(const island of this.islands)island.visible=false;this.onChange();},undefined,()=>{});
   loader.load(new URL('ocean-surface-v38.webp',base).href,t=>{if(this.disposed){t.dispose();return;}t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.MirroredRepeatWrapping;t.anisotropy=Math.min(4,this.renderer.capabilities?.getMaxAnisotropy?.()||1);this.waterMat.uniforms.uTex.value=t;this.waterMat.uniforms.uPainted.value=1;this.oceanTex=t;this.onChange();},undefined,()=>{});
   loader.load(new URL('foam-wake-v38.webp',base).href,t=>{if(this.disposed){t.dispose();return;}t.colorSpace=T.SRGBColorSpace;this.wakeTex=t;for(const e of [this.player,this.pace])e.wake.material.uniforms.map.value=t;this.onChange();},undefined,()=>{});
  }
@@ -190,7 +201,7 @@ export class WaveScene{
  frame(s,dtIn){
   const race=s.race||null,reduced=!!s.reduced,paused=!!s.paused,dt=paused?0:clamp(Number.isFinite(dtIn)?dtIn:0,0,.1),running=s.mode==='racing'||s.mode==='finish';
   this.setGear(s.gear||null);
-  if(race!==this.lastRace||(s.mode==='countdown'&&this.lastMode!=='countdown')){this.lastRace=race;this.lastCorrect=race?.correct||0;this.lastAttempts=race?.attempts||0;this.lastLap=Math.floor(race?.playerDistance||0);this.surge=this.settle=this.boost=this.cheer=0;this.speed=0;this.paceZ=0;this.playerZ=0;this.gapZ=0;this.pitch=0;this.archKind='start';this.archAt=this.distance+16;for(let i=0;i<SPRAY;i++)this.sprayAge[i*2]=0;}
+  if(race!==this.lastRace||(s.mode==='countdown'&&this.lastMode!=='countdown')){this.lastRace=race;this.jumpClock=2;this.landings=0;this.dusk=0;this.lastBoost=false;this.distance=0;this.playerX=PLAYER_LANE;this.paceX=PACE_LANE;this.playerVX=0;this.lastCorrect=race?.correct||0;this.lastAttempts=race?.attempts||0;this.lastLap=Math.floor(race?.playerDistance||0);this.surge=this.settle=this.boost=this.cheer=0;this.speed=0;this.paceZ=0;this.playerZ=0;this.gapZ=0;this.pitch=0;this.archKind='start';this.archAt=this.distance+16;for(let i=0;i<SPRAY;i++)this.sprayAge[i*2]=0;}
   if(s.mode==='finish'&&this.lastMode!=='finish'){this.archKind='finish';this.archAt=this.distance+38;this.cheer=1;}
   this.lastMode=s.mode;
   if(race&&!paused){
@@ -201,36 +212,49 @@ export class WaveScene{
   }
   // Smoothed presentation values. Every one eases with dt, so nothing teleports at 30 or 60 fps.
   const boosting=running&&(race?.boost||0)>0;this.time+=dt*(reduced?.35:1);
+  if(dt>0){
+   if(boosting&&!this.lastBoost&&!reduced)this.jumpClock=0;
+   this.lastBoost=boosting;
+   const before=this.jumpClock;
+   this.jumpClock+=dt;
+   if(before<.84&&this.jumpClock>=.84&&!reduced){this.landings++;this.burst(this.player,68,1.22)}
+   this.dusk+=((this.lastLap%3===2?.91:this.lastLap%3===1?.16:0)-this.dusk)*ease(dt,1.18);
+  }
+  this.sky.uDusk.value=this.waterMat.uniforms.uDusk.value=this.dusk;
+  this.rim.color.setRGB(.48+this.dusk,.91-.56*this.dusk,1-.88*this.dusk);
   this.boost+=((boosting?1:0)-this.boost)*ease(dt,boosting?7:2.2);this.surge*=Math.exp(-dt*1.5);this.settle*=Math.exp(-dt*.95);this.cheer*=Math.exp(-dt*.5);
   const engine=clamp((race?.speed||0)*70,0,7),cruise=running?(13+engine+this.surge*6+this.boost*11)*(1-this.settle*.42)*(reduced?.6:1):0;
   this.speed+=(cruise-this.speed)*ease(dt,cruise>this.speed?2.6:1.5);this.distance+=this.speed*dt;
   const D=mod(this.distance,LOOP),t=this.time,pace01=clamp(this.speed/24,0,1.3);
-  const turn=reduced?0:clamp(Number(s.turn)||0,-1,1),targetX=PLAYER_LANE+turn*.7,previousX=this.playerX;this.playerX+=(targetX-this.playerX)*ease(dt,3);
+  this.reef(this.distance,t,reduced,running);
+  const carve=reduced?0:bend(this.distance,-14)/6;
+  this.sky.uYaw.value=reduced?0:.009*bend(this.distance,-35);
+  const turn=reduced?0:clamp((Number(s.turn)||0)*.58+carve*.74,-1,1),targetX=PLAYER_LANE+turn*.72,previousX=this.playerX;this.playerX+=(targetX-this.playerX)*ease(dt,3);
   if(dt>0)this.playerVX+=((this.playerX-previousX)/dt-this.playerVX)*ease(dt,6);
   
   const gap=s.mode==='countdown'||s.mode==='ready'?0:Number(s.visualGap)||0;this.gapZ+=(paceOffset(gap)-this.gapZ)*ease(dt,2.4);
   // A lead is shared between the two craft: the student pulls up the course while the pace rider slips back, so both stay in frame.
   const lead=Math.max(0,this.gapZ);this.paceZ=this.gapZ<0?this.gapZ:lead*.3;
   this.playerZ+=((-(lead*.42+this.surge*.8+this.boost*.8)+this.settle*.8)-this.playerZ)*ease(dt,3.2);
-  const paceTargetX=PACE_LANE+(reduced?0:Math.sin(this.distance*.035+1.3)*.55);const paceVX=dt>0?(paceTargetX-this.paceX)*3:0;this.paceX+=(paceTargetX-this.paceX)*ease(dt,3);
+  const paceTargetX=PACE_LANE+(reduced?0:Math.sin(this.distance*.035+1.3)*.39+carve*.6);const paceVX=dt>0?(paceTargetX-this.paceX)*3:0;this.paceX+=(paceTargetX-this.paceX)*ease(dt,3);
   this.pitch+=((this.surge*.17+this.boost*.11-this.settle*.06)-this.pitch)*ease(dt,6);
   this.pose(this.player,this.playerX,this.playerZ,this.playerVX,D,t,pace01,this.pitch,this.boost,reduced,0);
   this.pose(this.pace,this.paceX,this.paceZ,paceVX,D,t,running?.8:0,0,0,reduced,1.9);
   if(this.player.star)this.player.star.rotation.y=t*2.2;
   // Spray: bow sheets while moving, a rooster tail under Hydro Boost.
   if(dt>0&&!reduced&&running){
-   for(let n=0;n<2;n++){const e=n?this.pace:this.player,mine=n===0,amount=(mine?pace01:.75)*(mine?1+this.boost*1.6:1),p=e.group.position,len=e.craft.userData.length/2;e.sprayDue=(e.sprayDue||0)+dt*(mine?46:26)*amount;
-    while(e.sprayDue>=1){e.sprayDue--;const side=this.random()<.5?-1:1;this.emit(p.x+side*(.32+this.random()*.25),p.y+.18,p.z-len*.62+this.random()*.5,side*(1.2+this.random()*2.4)*(.6+amount*.5),1.3+this.random()*2.2*amount,this.speed*.3+this.random()*1.5,.4+this.random()*.4,.1+this.random()*.14);}
+   for(let n=0;n<2;n++){const e=n?this.pace:this.player,mine=n===0,amount=(mine?pace01:.75)*(mine?1+this.boost*1.6:1),p=e.group.position,len=e.craft.userData.length/2;e.sprayDue=(e.sprayDue||0)+dt*(mine?115:80)*amount*(1-e.air);
+    while(e.sprayDue>=1){e.sprayDue--;const side=this.random()<.5?-1:1;this.emit(p.x+side*(.32+this.random()*.25),p.y+.34,p.z-len*.23+this.random()*.5,side*(1.2+this.random()*2.4)*(.6+amount*.5),1.3+this.random()*2.2*amount,this.speed*.54+this.random()*1.5,.42+this.random()*.24,.033+this.random()*.103);}
     if(mine&&this.boost>.2){e.tailDue=(e.tailDue||0)+dt*70*this.boost;while(e.tailDue>=1){e.tailDue--;this.emit(p.x+(this.random()-.5)*.5,p.y+.3,p.z+len,(this.random()-.5)*2.2,3.4+this.random()*3.6,this.speed*.42+this.random()*3,.6+this.random()*.5,.14+this.random()*.2);}}}
   }
   if(dt>0){const pos=this.sprayPos,vel=this.sprayVel,age=this.sprayAge,life=this.sprayLife;for(let i=0;i<SPRAY;i++){const a=age[i*2];if(a<=0){life[i*2]=0;continue;}const n=a-dt;age[i*2]=n;vel[i*3+1]-=9.5*dt;pos[i*3]+=vel[i*3]*dt;pos[i*3+1]+=vel[i*3+1]*dt;pos[i*3+2]+=vel[i*3+2]*dt;const k=clamp(n/age[i*2+1],0,1);life[i*2]=pos[i*3+1]<-.1?0:k*.85;}
    this.spray.geometry.attributes.position.needsUpdate=true;this.spray.geometry.attributes.aLife.needsUpdate=true;}
   // Course furniture streams toward the camera at the travelled distance.
   const o=this._o;
-  for(let i=0;i<GATES;i++){const z=mod(i*GATE_SPACING+D,LOOP)-(LOOP-22);for(let side=0;side<2;side++){const x=side?9.2:-9.2,y=waveHeight(x,z-D,t);o.position.set(x,y-.12,z);o.rotation.set(reduced?0:Math.sin(t*1.7+i)*.07,0,reduced?0:Math.cos(t*1.3+i*2)*.07);o.scale.setScalar(1);o.updateMatrix();this.buoys[side].setMatrixAt(i,o.matrix);}}
+  for(let i=0;i<GATES;i++){const z=mod(i*GATE_SPACING+D,LOOP)-(LOOP-22);for(let side=0;side<2;side++){const x=(side?7.9:-7.9)+(reduced?0:bend(this.distance,z)),y=waveHeight(x,z-D,t);o.position.set(x,y-.12,z);o.rotation.set(reduced?0:Math.sin(t*1.7+i)*.07,0,reduced?0:Math.cos(t*1.3+i*2)*.07);o.scale.setScalar(1);o.updateMatrix();this.buoys[side].setMatrixAt(i,o.matrix);}}
   this.buoys[0].instanceMatrix.needsUpdate=this.buoys[1].instanceMatrix.needsUpdate=true;
   for(let n=0;n<this.islands.length;n++){const m=this.islands[n],z=mod(m.userData.z+this.distance*.9,ISLAND_LOOP)-(ISLAND_LOOP-90);m.position.set(m.userData.x,0,z);}
-  const archZ=-(this.archAt-this.distance);this.arch.visible=archZ>-260&&archZ<14;if(this.arch.visible){this.arch.material=this.archMats[this.archKind];this.arch.position.set(0,-.4,archZ);}
+  const archZ=-(this.archAt-this.distance);this.arch.visible=archZ>-260&&archZ<14;if(this.arch.visible){this.arch.material=this.archMats[this.archKind];this.arch.position.set(reduced?0:bend(this.distance,archZ),-.4,archZ);}
   this.streaks.visible=this.boost>.03&&!reduced;
   if(this.streaks.visible){this.streakMat.opacity=this.boost*.5;for(let i=0;i<STREAKS;i++){const a=i*2.399,r=4.5+(i%5)*1.5,z=mod(i*9.7+this.distance*2.6,90)-80;o.position.set(Math.cos(a)*r+this.camX,Math.abs(Math.sin(a))*r*.55+.5,z);o.rotation.set(-Math.PI/2,0,0);o.scale.set(1,5+this.boost*7,1);o.updateMatrix();this.streaks.setMatrixAt(i,o.matrix);}this.streaks.instanceMatrix.needsUpdate=true;}
   this.waterMat.uniforms.uD.value=D;this.waterMat.uniforms.uT.value=t;
@@ -238,7 +262,16 @@ export class WaveScene{
   const aspect=this.camera.aspect||1,baseFov=T.MathUtils.radToDeg(2*Math.atan(Math.tan(T.MathUtils.degToRad(23))*Math.max(1,1.25/aspect))),wantFov=baseFov+(reduced?0:this.boost*5.5+this.surge*1.2);
   const reframed=this.camera.userData.aspect!==aspect;this.fov+=(wantFov-this.fov)*(reframed?1:ease(dt,4));if(Math.abs(this.camera.fov-this.fov)>.001||reframed){this.camera.fov=this.fov;this.camera.userData.aspect=aspect;this.camera.updateProjectionMatrix();}
   this.camX+=((CAMERA_X+(this.playerX-PLAYER_LANE)*.5)-this.camX)*ease(dt,2.5);
-  const lift=reduced?0:waveHeight(this.camX,8-D,t)*.3;this.camera.position.set(this.camX,2.75+lift+this.boost*.15,7.8+(reduced?0:this.boost*.5));this.camera.lookAt(this.camX*.6,.95,-14);if(!reduced)this.camera.rotateZ(-turn*.012);
+  const lift=reduced?0:waveHeight(this.camX,8-D,t)*.27;
+  const high=this.aerial?1:0;
+  if(reduced)this.cameraBlend=high;else this.cameraBlend+=(high-this.cameraBlend)*ease(dt,3.8);
+  const helicopter=this.cameraBlend,trail=Math.max(0,this.paceZ);
+  const jump=reduced?0:this.player.air;
+  const shake=reduced?0:Math.max(0,1-Math.abs(this.jumpClock-.91)*12)*.091;
+  const bank=carve*clamp(pace01,0,1);
+  this.camera.position.set(this.camX-bank*.51,2.8+lift+this.boost*.11+helicopter*3.2+jump*.27-shake,8.05+trail*.66+helicopter*1.7+(reduced?0:this.boost*.44));
+  this.camera.lookAt(this.camX*.62+bank*.82,.36+helicopter*.07+jump*.22,-12.3+helicopter*6.5);
+  if(!reduced)this.camera.rotateZ(-turn*.036);
   if(this.debugView){this.camera.position.fromArray(this.debugView.pos);this.camera.lookAt(...this.debugView.look);}
   this.clouds.position.x=this.camX*.2;
   this.sprayMat.uniforms.uScale.value=(this.height||600)*this.ratio/(2*Math.tan(T.MathUtils.degToRad(this.fov/2)));
@@ -246,14 +279,23 @@ export class WaveScene{
  }
  pose(entry,x,z,vx,D,t,pace01,pitch,boost,reduced,phase){
   const craft=entry.craft,len=craft.userData.length,beam=craft.userData.beam,calm=reduced?0:1,h=waveHeight(x,z-D,t)*calm,bow=waveHeight(x,z-1-D,t)*calm,stern=waveHeight(x,z+1-D,t)*calm,port=waveHeight(x-.5,z-D,t)*calm,star=waveHeight(x+.5,z-D,t)*calm;
-  entry.group.position.set(x,h-.06+pace01*.07+calm*Math.sin(t*5.3+phase)*.012*pace01,z);
-  entry.group.rotation.set((bow-stern)*.36+pitch+pace01*.045,-vx*.07*calm,(port-star)*-.5-clamp(vx*.24,-.3,.3)*calm,'YXZ');
-  if(craft.userData.rider){craft.userData.rider.rotation.z=-clamp(vx*.16,-.2,.2)*calm;craft.userData.rider.rotation.x=-boost*.1;}
+  const u=clamp((this.jumpClock-.12)/.72,0,1);
+  const fly=entry===this.player?4*u*(1-u)*calm:0;
+  const compress=entry===this.player&&this.jumpClock>.84?Math.max(0,1-Math.abs(this.jumpClock-.96)/.12)*calm:0;
+  const bank=calm*clamp(bend(this.distance,-13)*.048*pace01+vx*.115,-.34,.34);
+  entry.air=fly;
+  const contact=Math.min(h,(bow+stern)*.5+.04);
+  entry.group.position.set(x,contact-.195+pace01*.057+fly*1.13-compress*.16,z);
+  entry.group.rotation.set((bow-stern)*.43+(pitch*.66+pace01*.037+fly*(.36-.81*u)-compress*.12)*calm,-vx*.055*calm-bank*.59,(port-star)*-.5-bank,'YXZ');
+  if(craft.userData.rider){const rider=craft.userData.rider;
+   rider.rotation.z=-bank*.44;
+   rider.rotation.x=-(boost*.102+fly*.06+compress*.105)*calm;
+   rider.position.set(-bank*.15,-compress*.075,boost*.089*calm);}
   const shadow=entry.shadow.material.uniforms,foam=entry.foam.material.uniforms,wake=entry.wake.material.uniforms,glow=entry.glow?entry.glow.material.uniforms:null;
   shadow.uD.value=foam.uD.value=wake.uD.value=D;shadow.uT.value=foam.uT.value=wake.uT.value=t;
-  entry.shadow.position.set(x,0,z+.1);entry.shadow.scale.set(beam*1.9,1,len*1.3);shadow.uOpacity.value=.5;
-  entry.foam.position.set(x,0,z+.15);entry.foam.scale.set(beam*2.1+pace01*.5,1,len*1.25+pace01*.5);foam.uOpacity.value=.2+pace01*.28;
-  const wl=4+pace01*7+boost*5,ww=3.2+pace01*4.2+boost*2;entry.wake.position.set(x,0,z+len*.36+wl/2);entry.wake.scale.set(ww,1,wl);wake.uOpacity.value=clamp(.2+pace01*.75+boost*.2,0,1);
+  entry.shadow.position.set(x,0,z+.1);entry.shadow.scale.set(beam*1.9,1,len*1.3);shadow.uOpacity.value=.68-.37*fly;
+  entry.foam.position.set(x,0,z+.15);entry.foam.scale.set(beam*2.1+pace01*.5,1,len*1.25+pace01*.5);foam.uOpacity.value=(.47+pace01*.31)*(1-fly);
+  const wl=4+pace01*7+boost*5,ww=3.2+pace01*4.2+boost*2;entry.wake.position.set(x,0,z+len*.36+wl/2);entry.wake.scale.set(ww,1,wl);wake.uOpacity.value=clamp(.19+pace01*.95+boost*.22,0,1)*(1-fly*.8);entry.wake.rotation.y=-bank*.85;
   if(glow){glow.uD.value=D;glow.uT.value=t;entry.glow.position.set(x,0,z);entry.glow.scale.set(beam*3,1,len*1.6);glow.uOpacity.value=.5+calm*Math.sin(t*3)*.1;}
  }
  // Screen position for the "YOU" / "PACE RIDER" tags, as fractions of the stage.
@@ -265,7 +307,7 @@ export class WaveScene{
  stats(){const info=this.renderer.info?.render||{};return{calls:info.calls||0,triangles:info.triangles||0,ratio:this.ratio,speed:this.speed,distance:this.distance,paceZ:this.paceZ,boost:this.boost,fov:this.fov};}
  dispose(){
   this.disposed=true;this.scene.traverse(o=>{o.geometry?.dispose?.();const m=o.material;if(Array.isArray(m))m.forEach(x=>x.dispose());else m?.dispose?.();});
-  for(const t of [...Object.values(this.tex),this.oceanTex,this.wakeTex])t?.dispose?.();
+  for(const t of [...Object.values(this.tex),this.oceanTex,this.wakeTex,this.vista])t?.dispose?.();
   if(this.owned){this.renderer.dispose();this.renderer.forceContextLoss?.();}
  }
 }

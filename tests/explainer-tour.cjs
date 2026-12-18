@@ -12,7 +12,7 @@ const audio=path.join(root,'dist/explainer/fluency-arcade-podcast.mp3');
 assert.match(index,/id="openExplainer"/);
 assert.match(index,/id="explainerDialog"/);
 assert.match(index,/id="explainerAudio"[^>]+explainer\/fluency-arcade-podcast\.mp3\?v=explainer-16/);
-assert.match(index,/explainer\.js\?v=explainer-18/);
+assert.match(index,/explainer\.js\?v=explainer-19/);
 assert.match(index,/explainer\.css\?v=explainer-15/);
 assert.match(index,/id="explainerStageNext"/);
 assert.match(index,/id="explainerSeek"[^>]+max="533\.856"/);
@@ -20,7 +20,7 @@ assert.match(index,/id="explainerDuration">08:54/);
 assert.doesNotMatch(index,/15:09|909\.072/);
 assert.ok(fs.statSync(audio).size>10_000_000,'podcast audio should be the complete episode');
 
-for(const name of ['Horse Race','Wave Riders Ignition','Skyrail Subway Run','Dirt Track Championship','Castle in the Clouds','Seed of Genius','Neon Auto Shop','Ping-Pong Rally','Star Defenders','Dragon Sky Quest','What should I teach next?','What does Maya need?','A district view of growth']){
+for(const name of ['Horse Race','Wave Riders','Skyrail Subway Run','Dirt Track Championship','Castle in the Clouds','Seed of Genius','Neon Auto Shop','Ping-Pong Rally','Star Defenders','Dragon Sky Quest','What should I teach next?','What does Maya need?','A district view of growth']){
   assert.ok(script.includes(name),'missing tour chapter: '+name);
 }
 const gameRoutes=['races/horse.html','wave/index.html','races/subway.html','dirt/index.html','castle/index.html','seed/index.html','hangar/index.html','pong/index.html','invaders/index.html','dragon/index.html'];

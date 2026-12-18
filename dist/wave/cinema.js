@@ -115,7 +115,11 @@
  api.draw=s=>{
   if(!s.ctx||s.w<1||s.h<1)return false;
   const {ctx,w,h}=s,visual=s.reduced?{...s,time:0,travel:0,turn:0,bridgePhase:0}:s;ctx.save();water(visual);bridge(visual);buoys(visual);
-  const boats=layout(w,h,s.visualGap,visual.turn).sort((a,b)=>a.y-b.y);for(const b of boats)wake(visual,b);for(const b of boats)boat(visual,b);rewards(s);
+  const boats=layout(w,h,s.visualGap,visual.turn).sort((a,b)=>a.y-b.y);for(const b of boats)wake(visual,b);for(const b of boats){
+   const t=Math.max(0,Math.min(1,(1.88-(s.race?.boost||0))/.72));
+   const lift=b.gold||s.reduced?0:4*t*(1-t);
+   boat(visual,{...b,y:b.y-lift*Math.min(.155*h,b.size*.51)});
+  }rewards(s);
   if(s.race?.boost>0&&!s.reduced){const g=ctx.createRadialGradient(w*.5,h*.65,w*.25,w*.5,h*.55,w*.8);g.addColorStop(0,'#43eeff00');g.addColorStop(1,'#22d9ee38');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);}
   if(s.flash>0){ctx.globalAlpha=s.flash*.06;ctx.fillStyle='#f4ffff';ctx.fillRect(0,0,w,h);}ctx.restore();
   if(s.canvas){s.canvas.dataset.renderer='wave-cinema';s.canvas.dataset.water=api.waterReady?'textured':'compatible';s.canvas.dataset.boats=String(boats.length);}

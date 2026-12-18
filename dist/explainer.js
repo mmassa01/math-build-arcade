@@ -33,7 +33,7 @@
     {at:102,title:'Seed of Genius',copy:'Real growth footage makes learning across time visible.',src:'seed/index.html?v=review-59',command:'video',transition:'fade',continuation:true},
     {at:113,title:'Horse Race',copy:'Cleared and practice facts drive the pace horse around Tiger Downs.',src:'races/horse.html?v=review-59',command:'demo',transition:'fade',continuation:true},
     {at:118,title:'Dirt Track Championship',copy:'Correct answers charge the nitro while the student chases the gold pace car.',src:'dirt/index.html?v=review-59',command:'demo',transition:'fade',continuation:true},
-    {at:122,title:'Wave Riders Ignition',copy:'Fluent recall powers a hydro boost across the coastal course.',src:'wave/index.html?v=review-59',command:'demo',transition:'fade',continuation:true},
+    {at:122,title:'Wave Riders',copy:'Fluent recall powers a hydro boost across Breaker Bay.',src:'wave/index.html?v=breaker1',command:'demo',transition:'fade',continuation:true},
     {at:127,title:'Castle in the Clouds',copy:'Each cleared fact adds visible progress to a floating kingdom.',src:'castle/index.html?v=review-59',command:'demo',transition:'fade',continuation:true},
     {at:131,title:'Neon Auto Shop',copy:'Students power up a dream racer while the same facts move between cleared and practice.',src:'hangar/index.html?v=review-59',command:'demo',transition:'fade',continuation:true},
     {at:136,title:'Star Defenders',copy:'Fast facts fire the ship, charge the super laser, and protect the galaxy.',src:'invaders/index.html?v=review-59',command:'demo',transition:'fade',continuation:true},
