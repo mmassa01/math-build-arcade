@@ -71,18 +71,45 @@ function buildHull(kind,color,gold){
   limb(g,[0,.98,-.46],[0,1.2,-.62],.055,dark);limb(g,[-.36,1.2,-.64],[.36,1.2,-.64],.03,metal);for(const side of [-1,1])limb(g,[side*.25,1.2,-.64],[side*.38,1.2,-.64],.042,seat);
  }
  const nozzle=add(g,new T.CylinderGeometry(.13,.1,.26,12),metal,[0,.4,1.58*L]);nozzle.rotation.x=Math.PI/2;
+ const jet=1.58*L+.134;
+ add(g,new T.CircleGeometry(.117,18),seat,[0,.4,jet]);
+ add(g,new T.TorusGeometry(.116,.016,5,18),dark,[0,.4,jet]);
+ add(g,new T.TorusGeometry(.073,.009,5,16),metal,[0,.4,jet+.002]);
+ box(g,[0,.565,1.53*L],[.86*B,.085,.09],dark);
+ box(g,[0,.63,1.48*L],[.61*B,.044,.1],accent);
+ for(const side of [-1,1]){
+  for(let i=0;i<6;i++)box(g,[side*.344*B,.719,(.84+i*.092)*L],[.17*B,.022,.038],dark).rotation.y=side*.19;
+  const lamp=box(g,[side*.305*B,.58,1.58*L],[.21*B,.038,.024],deck);lamp.rotation.z=side*.14;
+  if(kind!=='standup'){
+   const loop=[[.21,.8,.57],[.24,.89,1.05],[.19,.905,1.26],[.05,.86,1.32],[0,.85,1.32]];
+   add(g,new T.TubeGeometry(new T.CatmullRomCurve3(loop.map(([x,y,z])=>new T.Vector3(side*x*B,y,z*L))),12,.036,6),deck);
+   box(g,[side*.335*B,.773,.55*L],[.132*B,.04,.45],accent).rotation.y=side*.21;
+  }
+ }
  return bake(g);
 }
 function buildRider(kind,color,gold){
- const g=new T.Group(),suit=matte(gold?'#5a4520':'#1b2a44'),jacket=paint(gold?'#2b2f38':lighten(color,.18),30),shell=paint(gold?'#f3c444':'#f6f8fb',110),stripe=paint(gold?'#3a2f18':darken(color,.1),60),visor=paint('#0f1d2c',140),glove=matte('#11161d');
+ const g=new T.Group(),suit=matte(gold?'#5a4520':'#1b2a44'),jacket=matte(gold?'#32303c':darken(color,.21)),shell=paint(gold?'#f3c444':'#f6f8fb',110),stripe=paint(gold?'#3a2f18':darken(color,.1),60),visor=paint('#0f1d2c',140),glove=matte('#11161d');
  const standing=kind==='standup',crouch=kind==='racing'?.12:0;
  // Joint positions in craft space; the bow is toward -z.
  const hip=standing?[0,1.3,.9]:[0,.98,.42],chest=standing?[0,1.84,.52]:[0,1.56-crouch,.02-crouch],head=standing?[0,2.12,.36]:[0,1.85-crouch*1.4,-.13-crouch*1.5],hands=standing?[.26,1.5,-.02]:[.31,1.2,-.64];
  limb(g,hip,chest,.19,suit,.2);
  const mid=[(hip[0]+chest[0])/2,hip[1]+(chest[1]-hip[1])*.58,hip[2]+(chest[2]-hip[2])*.58],vest=limb(g,[hip[0],hip[1]+.12,hip[2]-.04],chest,.25,jacket,.26);vest.scale.z=.82;
- const lean=Math.atan2(hip[2]-chest[2],chest[1]-hip[1]),plate=box(g,[mid[0],mid[1]+.02,mid[2]+.2],[.24,.2,.04],accentFor(gold,color));plate.rotation.x=lean;
+ const lean=Math.atan2(hip[2]-chest[2],chest[1]-hip[1]),plate=box(g,[mid[0],mid[1]+.02,mid[2]+.2],[.24,.2,.04],accentFor(gold,color));plate.rotation.x=-lean;
+ for(const side of [-1,1]){
+  const band=box(g,[side*.15,mid[1]+.108,mid[2]+.156],[.061,.49,.045],stripe);
+  band.rotation.order='XYZ';band.rotation.x=-lean;band.rotation.z=-side*.18;
+  for(const f of [.39,.56]){
+   const mark=box(g,[side*.052,hip[1]+.12+(chest[1]-hip[1]-.12)*f+.138,hip[2]-.04+(chest[2]-hip[2]+.04)*f+.204],[.13,.042,.04],shell);
+   mark.rotation.x=-lean;mark.rotation.z=side*.41;
+  }
+  const trim=new T.CatmullRomCurve3([-.9,-.4,.15,.6,1,1.45,1.9,2.32].map(t=>new T.Vector3(side*.08,head[1]+.201*Math.sin(t),head[2]+.223*Math.cos(t))));
+  add(g,new T.TubeGeometry(trim,12,.022,6),stripe);
+ }
+ add(g,new T.TorusGeometry(.176,.024,6,18),visor,[0,head[1]-.113,head[2]]).rotation.x=Math.PI/2;
+ box(g,[0,head[1]-.028,head[2]+.226],[.142,.046,.023],visor);
  // Two buckled straps make the life jacket read as a life jacket from behind.
- for(const f of [.3,.78]){const strap=box(g,[0,hip[1]+.12+(chest[1]-hip[1]-.12)*f,hip[2]-.04+(chest[2]-hip[2]+.04)*f],[.535,.05,.45],glove);strap.rotation.x=lean;}
+ for(const f of [.3,.78]){const strap=box(g,[0,hip[1]+.12+(chest[1]-hip[1]-.12)*f,hip[2]-.04+(chest[2]-hip[2]+.04)*f],[.535,.05,.45],glove);strap.rotation.x=-lean;}
  limb(g,chest,[head[0],head[1]-.16,head[2]+.03],.08,suit);
  ball(g,head,[.21,.215,.235],shell);box(g,[head[0],head[1]+.2,head[2]+.02],[.07,.03,.36],stripe);
  ball(g,[head[0],head[1]-.01,head[2]-.15],[.17,.11,.12],visor);box(g,[head[0],head[1]+.09,head[2]-.26],[.26,.03,.16],stripe);

@@ -12,7 +12,7 @@ function launch(search, state = null) {
   });
   return calls;
 }
-for(const name of ['subway','rift','dirt','sprint','horse']){
+for(const name of ['subway','rift','dirt','sprint','horse','jetski']){
   const key = name === 'dirt' ? 'sprint' : name;
   for(const action of ['play','demo']){
     const qs='?'+action+'='+name;

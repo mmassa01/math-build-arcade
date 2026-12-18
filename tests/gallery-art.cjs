@@ -6,7 +6,7 @@ const css = fs.readFileSync("dist/arcade.css", "utf8");
 const html = fs.readFileSync("dist/index.html", "utf8");
 const expected = {
   horse: "gallery/horse.jpg",
-  jetski: "gallery/jetski.jpg",
+  jetski: "gallery/breaker-bay.jpg",
   subway: "gallery/subway.jpg",
   sprint: "gallery/sprint.jpg",
   castle: "castle/island-castle-hd-final.jpg",
