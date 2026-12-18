@@ -263,3 +263,65 @@ body.horse-cinematic #downsAudio[aria-pressed="true"] {
 body.horse-cinematic #downsAudio[hidden] {
   display: none !important;
 }
+
+body.horse-cinematic #app .downsResult {
+  position: relative;
+  overflow: hidden;
+  background: #fffbed;
+  border: 2px solid #e4c071;
+  border-radius: 22px;
+  box-shadow: 0 18px 48px #001b1680;
+  margin: clamp(8px, 3vh, 35px) auto !important;
+  padding: 0 0 20px;
+  width: min(96%, 650px);
+}
+.downsFinish {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-bottom: 3px solid #e4c071;
+}
+.downsMedal {
+  font-size: clamp(34px, 6vh, 56px) !important;
+  line-height: 1.2;
+}
+.downsResult h1 {
+  font-size: clamp(22px, 4.2vh, 34px);
+  margin: 0.1em auto 0.28em;
+}
+.downsResult p {
+  margin: 0.45em auto;
+}
+.downsResult .kbtn {
+  margin-top: 9px;
+}
+.downsConfetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.downsConfetti i {
+  position: absolute;
+  top: -13px;
+  width: 5px;
+  height: 12px;
+  animation: downsshower 1.7s ease-in both;
+}
+@keyframes downsshower {
+  from {
+    transform: translateX(-22px) rotate(0deg);
+  }
+  to {
+    transform: translate(45px, 620px) rotate(570deg);
+  }
+}
+@media (max-height: 600px) {
+  .downsFinish,
+  .downsMedal {
+    display: none;
+  }
+  body.horse-cinematic #app .downsResult {
+    padding: 12px;
+  }
+}
